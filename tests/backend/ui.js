@@ -194,6 +194,7 @@ const COOKIE = '__Host-msc_session';
   await p.evaluate(() => document.querySelector('#patients').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(300);
   await p.hover('.dir li:nth-child(3)'); await p.waitForTimeout(300);
   ok('pointing at a service shows its photo beside the list', await p.evaluate(() => document.querySelectorAll('.desk-view img')[2].classList.contains('on') && document.querySelectorAll('.desk-view img.on').length === 1));
+  ok('no "Illustrative image" label is stamped on the photos', !(await p.evaluate(() => document.body.innerText)).includes('Illustrative image') && (await p.locator('.photo-caption').count()) === 0);
   ok('the request form shows its three steps', await p.evaluate(() => document.querySelectorAll('.wiz-stops li').length === 3 && document.querySelector('#request-form').getAttribute('data-at') === '0'));
   {
     const made = await A(OWNER, 'services', { value: 'Test added service', label: 'Test added service', billing: 'fixed', lines: [{ description: 'Test added service', amountGhs: 80 }] });
