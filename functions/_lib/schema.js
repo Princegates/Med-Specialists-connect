@@ -223,15 +223,6 @@ const MIGRATIONS = [
       `CREATE TABLE IF NOT EXISTS push_subscriptions (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, agent TEXT, created_at TEXT NOT NULL, last_ok TEXT, fails INTEGER NOT NULL DEFAULT 0)`,
       `CREATE INDEX IF NOT EXISTS idx_push_staff ON push_subscriptions(staff_id)`
     ]
-  },
-  {
-    id: '0012_visit_mode',
-    // Where each service is delivered, now set per service in the console. Starting values match how the site already worked.
-    sql: [
-      `ALTER TABLE services ADD COLUMN visit_mode TEXT`,
-      `UPDATE services SET visit_mode = 'home' WHERE value IN ('GP consult (home)', 'Cardiac specialist consult (home)', 'Dialysis services')`,
-      `UPDATE services SET visit_mode = 'choose' WHERE value IN ('Urologist consult (private or home)', 'Nephrologist service (private or home)', 'Hematologist consult (private or home)', 'Gynecologist consult (private or home)', 'Physician specialist (private or home)', 'Psychiatrist consult (private or home)')`
-    ]
   }
 ];
 

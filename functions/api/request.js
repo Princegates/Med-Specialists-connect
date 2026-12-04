@@ -8,7 +8,7 @@ import { emailInvoice, emailTeamNewRequest, emailReady } from '../_lib/email.js'
 import { audit } from '../_lib/audit.js';
 import { notifyStaff } from '../_lib/push.js';
 import { json, fail, readJson, clean, later } from '../_lib/http.js';
-import { lineLabel, VISIT_LABEL } from '../_lib/packages.js';
+import { visitMode, lineLabel, VISIT_LABEL } from '../_lib/packages.js';
 
 const OPEN = "('closed', 'completed', 'cancelled')";
 
@@ -34,11 +34,10 @@ export async function onRequestPost(context) {
   if (!/^[+0-9()\s-]{7,30}$/.test(phone)) return fail(400, 'Please enter a valid phone number.');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, 'Please check the email address.');
   if (b.consent !== true) return fail(400, 'Please agree to the privacy notice.');
-  // Private or home is a setting of each service in the console: home only, private only, or the patient chooses.
-  const mode = def.visit;
+  // Private or home: the patient must choose for the six consultations that offer both; the two home-only ones are home visits.
+  const mode = visitMode(def.value);
   let visit = null;
   if (mode === 'home') visit = 'home';
-  else if (mode === 'private') visit = 'private';
   else if (mode === 'choose') {
     visit = clean(b.visit, 10);
     if (visit !== 'home' && visit !== 'private') return fail(400, 'Please choose private or home.');
@@ -90,7 +89,7 @@ export async function onRequestPost(context) {
 
   let invoice = null;
   if (!emergency && def.billing === 'fixed' && f.pricesConfirmed && def.lines.length) {
-    const made = await createInvoice(env.DB, id, def.lines.map((l) => ({ ...l, description: lineLabel(l.description, visit, mode) })), null);
+    const made = await createInvoice(env.DB, id, def.lines.map((l) => ({ ...l, description: lineLabel(l.description, visit) })), null);
     if (!made.conflict) {
       invoice = { id: made.id, number: made.number, total: made.total, url: `/invoice?id=${made.id}` };
       await audit(env, 'system', 'invoice', made.id, 'issued', made.number);

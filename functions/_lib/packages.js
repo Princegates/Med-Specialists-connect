@@ -121,18 +121,17 @@ const HOME_PACKAGE = {
   intro: 'Our private and home-based services are delivered by our team of licensed medical professionals. The service package includes:',
   items: ['A qualified laboratory technician or nurse to collect blood samples, where necessary.']
 };
-// The invoice note for private and home services is shown for any service that has a visit setting (home, private or the patient's choice).
-export const packageFor = (visit) => (visit ? HOME_PACKAGE : null);
+const HOME_SERVICES = new Set([
+  'GP consult (home)', 'Cardiac specialist consult (home)', 'Urologist consult (private or home)', 'Nephrologist service (private or home)',
+  'Hematologist consult (private or home)', 'Gynecologist consult (private or home)', 'Physician specialist (private or home)',
+  'Psychiatrist consult (private or home)', 'Dialysis services'
+]);
+export const packageFor = (service) => (HOME_SERVICES.has(service) ? HOME_PACKAGE : null);
 
-// Where a service is delivered is set per service in the staff console (Services and prices):
-// 'home' = home visit only, 'private' = private consultation only, 'choose' = the patient picks, null = not applicable.
-export const VISIT_MODES = ['home', 'private', 'choose'];
+// Where the consultation happens. 'choose' = the patient must say private or home; 'home' = home visit only.
+const VISIT_CHOOSE = new Set(['Urologist consult (private or home)', 'Nephrologist service (private or home)', 'Hematologist consult (private or home)', 'Gynecologist consult (private or home)', 'Physician specialist (private or home)', 'Psychiatrist consult (private or home)']);
+const VISIT_HOME = new Set(['GP consult (home)', 'Cardiac specialist consult (home)']);
+export const visitMode = (service) => (VISIT_CHOOSE.has(service) ? 'choose' : VISIT_HOME.has(service) ? 'home' : null);
 export const VISIT_LABEL = { home: 'Home visit', private: 'Private consultation' };
 // "Urologist consult (private or home)" becomes "Urologist consult (home)" or "(private)" once the patient has chosen.
-// A service the patient chooses for, whose name does not say, gets the choice added: "Dermatologist consult (private)".
-export const lineLabel = (label, visit, mode) => {
-  if (visit !== 'home' && visit !== 'private') return label;
-  if (/\(private or home\)/i.test(label)) return label.replace(/\(private or home\)/i, `(${visit})`);
-  if ((mode === 'choose' || mode === 'private') && !/\((home|private)\)/i.test(label)) return `${label} (${visit})`;
-  return label;
-};
+export const lineLabel = (label, visit) => (visit === 'home' || visit === 'private' ? label.replace(/\(private or home\)/i, `(${visit})`) : label);
