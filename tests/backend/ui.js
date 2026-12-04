@@ -196,6 +196,7 @@ const COOKIE = '__Host-msc_session';
   ok('pointing at a service shows its photo beside the list', await p.evaluate(() => document.querySelectorAll('.desk-view img')[2].classList.contains('on') && document.querySelectorAll('.desk-view img.on').length === 1));
   ok('no "Illustrative image" label is stamped on the photos', !(await p.evaluate(() => document.body.innerText)).includes('Illustrative image') && (await p.locator('.photo-caption').count()) === 0);
   ok('the request section no longer has the pink reassurance text or the yellow 112 box above the form', !(await p.evaluate(() => document.body.innerText)).includes('You see the price before you pay') && (await p.locator('.reassure, .note-112').count()) === 0);
+  ok('the On-call dialysis button at the top dials the clinic directly', await p.evaluate(() => { const a = [...document.querySelectorAll('.pick a')].find((x) => /On-call dialysis/.test(x.textContent)); return !!a && a.getAttribute('href') === 'tel:+233243560080' && !a.hasAttribute('data-service'); }));
   ok('the request form shows its three steps', await p.evaluate(() => document.querySelectorAll('.wiz-stops li').length === 3 && document.querySelector('#request-form').getAttribute('data-at') === '0'));
   {
     const made = await A(OWNER, 'services', { value: 'Test added service', label: 'Test added service', billing: 'fixed', lines: [{ description: 'Test added service', amountGhs: 80 }] });
