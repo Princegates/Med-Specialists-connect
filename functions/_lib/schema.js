@@ -215,6 +215,14 @@ const MIGRATIONS = [
       `CREATE INDEX IF NOT EXISTS idx_passkeys_staff ON passkeys(staff_id)`,
       `CREATE TABLE IF NOT EXISTS webauthn_challenges (id TEXT PRIMARY KEY, challenge TEXT NOT NULL, staff_id TEXT NOT NULL, kind TEXT NOT NULL, expires_at TEXT NOT NULL)`
     ]
+  },
+  {
+    id: '0011_push',
+    // Phone alerts: one row per phone or browser that opted in.
+    sql: [
+      `CREATE TABLE IF NOT EXISTS push_subscriptions (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, agent TEXT, created_at TEXT NOT NULL, last_ok TEXT, fails INTEGER NOT NULL DEFAULT 0)`,
+      `CREATE INDEX IF NOT EXISTS idx_push_staff ON push_subscriptions(staff_id)`
+    ]
   }
 ];
 

@@ -16,6 +16,7 @@ import * as dash from '../../_lib/admin/dashboard.js';
 import * as audit from '../../_lib/admin/audit.js';
 import * as insight from '../../_lib/admin/insight.js';
 import * as tasks from '../../_lib/admin/tasks.js';
+import * as push from '../../_lib/admin/push.js';
 import { TASK_TYPES } from '../../_lib/admin/tasks.js';
 import { CASE_STATUSES, APPT_STATUSES } from '../../_lib/admin/cases.js';
 import { PROVIDER_TYPES, PROVIDER_STATUSES, CREDENTIAL_TYPES, SERVICE_MODES } from '../../_lib/admin/providers.js';
@@ -45,6 +46,11 @@ const ROUTES = [
   ['POST', /^credentials\/([\w-]+)$/, (x, m) => providers.reviewCredential(x, m[1])],
   ['GET', /^audit\/verify$/, audit.verify],
   ['GET', /^audit\/export$/, audit.exportCsv],
+  ['GET', /^push\/key$/, push.key],
+  ['POST', /^push\/subscribe$/, push.subscribe],
+  ['POST', /^push\/unsubscribe$/, push.unsubscribe],
+  ['GET', /^push\/summary$/, push.summary],
+  ['POST', /^push\/test$/, push.test],
   ['GET', /^sessions$/, audit.sessions],
   ['POST', /^sessions\/([\w-]+)\/end$/, (x, m) => audit.endSessionById(x, m[1])],
   ['POST', /^cases\/([\w-]+)\/appointments$/, (x, m) => cases.addAppointment(x, m[1])],

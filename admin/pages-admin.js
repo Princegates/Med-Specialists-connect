@@ -174,6 +174,40 @@
     }
     drawKeys();
     v.append(pk);
+
+    // Alerts on this phone or computer when a new case arrives. The alert never contains names or health details.
+    if (C.can('cases.view')) {
+      var al = C.section('Alerts on this device');
+      var drawAlerts = function () {
+        al.replaceChildren(el('h2', { text: 'Alerts on this device' }));
+        var ios = /iPhone|iPad|iPod/.test(navigator.userAgent), installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+        if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
+          al.append(el('p', { class: 'c-note', text: ios && !installed ? 'On iPhone, first add the console to your Home Screen: tap Share, then Add to Home Screen, and open it from there. Then come back here.' : 'This browser cannot show alerts. Try a recent Chrome, Edge, Safari or Firefox, or install the console as an app.' }));
+          return;
+        }
+        al.append(el('p', { class: 'c-note', text: 'Get an alert on this device when a new case arrives, even when the console is closed. The alert only says that a case is waiting. It never shows a name or health details.' }));
+        navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription().then(function (sub) { return [reg, sub]; }); }).then(function (r) {
+          var reg = r[0], sub = r[1];
+          if (sub) {
+            al.append(el('p', {}, C.tag('On', 'good'), ' This device will be alerted.'),
+              el('div', { class: 'c-actions left' },
+                el('button', { class: 'btn btn-small', type: 'button', text: 'Send a test alert', on: { click: function () { C.api('push/test', {}).then(function (x) { C.say(x.sent ? 'Test alert sent.' : 'Nothing was sent. Check that alerts are allowed for this site.', !x.sent); }).catch(C.fail); } } }),
+                el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Turn off on this device', on: { click: function () { var ep = sub.endpoint; sub.unsubscribe().then(function () { return C.api('push/unsubscribe', { endpoint: ep }); }).then(function () { C.say('Alerts turned off on this device.'); drawAlerts(); }).catch(C.fail); } } })));
+            return;
+          }
+          if (Notification.permission === 'denied') { al.append(el('p', { class: 'c-alert', role: 'alert', text: 'Alerts are blocked for this site in your browser settings. Allow notifications for this site, then come back.' })); return; }
+          al.append(el('button', { class: 'btn btn-small', type: 'button', text: 'Turn on alerts on this device', on: { click: function () {
+            Notification.requestPermission().then(function (perm) {
+              if (perm !== 'granted') { C.say('Alerts were not allowed.', true); return; }
+              return C.api('push/key').then(function (k) {
+                return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64.dec(k.key) });
+              }).then(function (s2) { return C.api('push/subscribe', { subscription: s2.toJSON() }); }).then(function () { C.say('Alerts are on for this device.'); drawAlerts(); });
+            }).catch(function (e) { C.say((e && e.message) || 'Could not turn on alerts.', true); });
+          } } }));
+        }).catch(function () { al.append(el('p', { class: 'c-note', text: 'Alerts are not ready yet. Reload the page and try again.' })); });
+      };
+      drawAlerts(); v.append(al);
+    }
     return v;
   });
 

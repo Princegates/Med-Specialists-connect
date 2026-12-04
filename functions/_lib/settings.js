@@ -30,6 +30,7 @@ export const DEFS = [
   { group: 'email', key: 'email_from_address', label: 'Sender email address', type: 'email', help: 'Must be an address on a domain you have verified with the email service.' },
   { group: 'email', key: 'email_reply_to', label: 'Reply-to address', type: 'email' },
   { group: 'email', key: 'email_notify_to', label: 'Team notification recipients (comma separated)', type: 'text' },
+  { group: 'email', key: 'push_new_case', label: 'Send a phone alert to staff who turned them on when a new request arrives', type: 'bool', default: 'true', help: 'The alert only says that a new case is waiting. It never contains a name or health details.' },
   { group: 'email', key: 'notify_new_request', label: 'Email the team when a request arrives', type: 'bool', default: 'true' },
   { group: 'email', key: 'email_include_details', label: 'Put patient details (name, phone, health note) in team emails', type: 'bool', default: 'false', help: 'Off is safer: the email only gives the case reference, service and urgency, and staff open the console for the rest. Email is not a secure place for health information.' },
   { group: 'email', key: 'send_invoice_email', label: 'Email the client their invoice', type: 'bool', default: 'true' },

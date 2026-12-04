@@ -1,7 +1,7 @@
 // Makes the website work like an app: it opens fast, keeps working when the signal drops, and can be installed.
 // It never touches the staff console, any /api call, or a person's invoice or tracking page (so nothing private is kept on a shared phone), and pages always come from the network first so people
 // never see an out-of-date price list or form.
-const VERSION = 'v22';
+const VERSION = 'v23';
 const STATIC = 'static-' + VERSION, PAGES = 'pages-' + VERSION;
 const SHELL = ['/offline.html', '/assets/logo-icon.png', '/assets/icon-192.png', '/assets/fonts/geist-latin.woff2', '/assets/fonts/atkinson-next-latin.woff2'];
 
@@ -38,4 +38,31 @@ self.addEventListener('fetch', (e) => {
   if (/\.(css|js|webmanifest)$/.test(url.pathname)) {
     e.respondWith(fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(STATIC).then((c) => c.put(req, copy)); } return res; }).catch(() => caches.match(req)));
   }
+});
+
+// ---- Phone alerts for staff (new cases). The alert itself is empty; this asks the console for counts only,
+// so no name or health detail ever travels through the push service.
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let title = 'MEDs Staff', body = 'A new care request is waiting. Open the console.', urgent = false;
+    try {
+      const r = await fetch('/api/admin/push/summary', { credentials: 'same-origin', cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.new > 0) body = j.new === 1 ? '1 new case is waiting.' : `${j.new} new cases are waiting.`;
+        if (j.emergencies > 0) { title = 'Possible emergency'; body += ` ${j.emergencies} flagged as a possible emergency.`; urgent = true; }
+      }
+    } catch (e) { /* offline or signed out: keep the general line */ }
+    await self.registration.showNotification(title, { body, icon: '/assets/icon-192.png', badge: '/assets/icon-192.png', tag: 'new-case', renotify: true, requireInteraction: urgent, data: { url: '/admin/#/cases' } });
+  })());
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/admin/#/cases';
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = wins.find((w) => new URL(w.url).pathname.startsWith('/admin'));
+    if (open) { await open.focus(); try { await open.navigate(url); } catch (e) {} return; }
+    await self.clients.openWindow(url);
+  })());
 });

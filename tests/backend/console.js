@@ -786,6 +786,75 @@ const yr = new Date().getUTCFullYear();
   forget(COMP);
   ok('ending a session is logged', sql("SELECT COUNT(*) AS c FROM activity WHERE action = 'session_ended'")[0].c === 1);
 
+  console.log('Phone alerts for new cases');
+  {
+    const nodeCrypto = require('crypto');
+    const PUSH = 'http://127.0.0.1:9003';
+    const getPushes = async () => (await fetch(PUSH + '/mock/pushes')).json();
+    const waitPushes = async (n, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { const p = await getPushes(); if (p.length >= n) return p; await new Promise((r2) => setTimeout(r2, 150)); } return getPushes(); };
+    await resetMails();
+    r = await A(OWNER, 'push/key');
+    const vapid = r.j.key;
+    ok('the console has a sending key for phone alerts (a 65-byte public key)', r.status === 200 && Buffer.from(vapid, 'base64url').length === 65 && Buffer.from(vapid, 'base64url')[0] === 4, r.j);
+    r = await A(OWNER, 'push/key');
+    ok('and it stays the same key', r.j.key === vapid);
+    r = await A(NET, 'push/key');
+    ok('a network manager (no access to cases) cannot turn on alerts (403)', r.status === 403, r.status);
+    for (const bad of ['https://evil.example.com/x', 'http://127.0.0.1:9999/x', 'https://fcm.googleapis.com.evil.com/x', 'http://fcm.googleapis.com/x', 'file:///etc/passwd', 'https://fcm.googleapis.com:8443/x']) {
+      r = await A(OWNER, 'push/subscribe', { subscription: { endpoint: bad, keys: {} } });
+      ok('an alert address that is not a real push service is refused: ' + bad, r.status === 400, r.status);
+    }
+    r = await A(OWNER, 'push/subscribe', { subscription: { endpoint: PUSH + '/push/owner', keys: { p256dh: 'x', auth: 'y' } } });
+    ok('the owner can turn on alerts on a device', r.status === 200, r);
+    r = await A(COORD2, 'push/subscribe', { subscription: { endpoint: PUSH + '/push/coord', keys: {} } });
+    ok('so can a care coordinator', r.status === 200, r);
+    r = await A(OWNER, 'push/subscribe', { subscription: { endpoint: PUSH + '/push/gone-1', keys: {} } });
+    ok('a third device is added (it will turn out to be dead)', r.status === 200);
+    r = await A(NET, 'push/subscribe', { subscription: { endpoint: PUSH + '/push/net', keys: {} } });
+    ok('a network manager cannot subscribe (403)', r.status === 403, r.status);
+
+    r = await req('/api/request', { method: 'POST', body: mk({ phone: '0201239111', name: 'Push Test', service: 'Medical advice on where to go', urgency: 'Routine' }) });
+    let got = await waitPushes(3);
+    const paths = got.map((g) => g.path).sort();
+    ok('a new request alerts every opted-in device of a person who may see cases', r.status === 200 && paths.join() === '/push/coord,/push/gone-1,/push/owner', paths);
+    ok('a device the push service says is gone is removed', sql("SELECT COUNT(*) AS c FROM push_subscriptions WHERE endpoint LIKE '%gone-1'")[0].c === 0);
+    const one = got.find((g) => g.path === '/push/owner');
+    const auth = one.headers.authorization || '';
+    const m = auth.match(/^vapid t=([\w-]+\.[\w-]+\.[\w-]+), k=([\w-]+)$/);
+    ok('each alert is signed with the site key in the standard format', !!m && m[2] === vapid, auth.slice(0, 60));
+    { const [h2, p2, sg] = m[1].split('.'); const raw = Buffer.from(vapid, 'base64url');
+      const pub = nodeCrypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: raw.slice(1, 33).toString('base64url'), y: raw.slice(33).toString('base64url') }, format: 'jwk' });
+      const good = nodeCrypto.verify('sha256', Buffer.from(h2 + '.' + p2), { key: pub, dsaEncoding: 'ieee-p1363' }, Buffer.from(sg, 'base64url'));
+      const claims = JSON.parse(Buffer.from(p2, 'base64url').toString());
+      ok('the signature checks out against the public key, for that push service only, and expires within a day', good && claims.aud === PUSH && /^mailto:/.test(claims.sub) && claims.exp > Date.now() / 1000 && claims.exp < Date.now() / 1000 + 86400, claims); }
+    ok('the alert is empty and replaces an earlier one (no patient details travel through the push service)', one.headers.topic === 'new-case' && one.headers.urgency === 'normal' && (!one.headers['content-length'] || one.headers['content-length'] === '0'));
+
+    await resetMails();
+    r = await req('/api/request', { method: 'POST', body: mk({ phone: '0201239112', name: 'Push Emergency', service: 'Medical advice on where to go', urgency: 'Emergency (right now)' }) });
+    got = await waitPushes(2);
+    ok('an emergency request is sent as high urgency', got.length === 2 && got.every((g) => g.headers.urgency === 'high'), got.map((g) => g.headers.urgency));
+
+    r = await A(OWNER, 'push/summary');
+    ok('the phone app can ask how many cases are waiting, and gets only counts', r.status === 200 && Object.keys(r.j).sort().join() === 'emergencies,new,ok' && r.j.new >= 1 && r.j.emergencies >= 1, r.j);
+    r = await A(NET, 'push/summary');
+    ok('and a network manager cannot (403)', r.status === 403);
+
+    await resetMails();
+    r = await A(OWNER, 'settings', { values: { push_new_case: 'false' } });
+    await req('/api/request', { method: 'POST', body: mk({ phone: '0201239113', name: 'Push Off', service: 'Medical advice on where to go' }) });
+    await new Promise((r2) => setTimeout(r2, 1500));
+    ok('with the setting off, no alerts are sent', (await getPushes()).length === 0);
+    await A(OWNER, 'settings', { values: { push_new_case: 'true' } });
+
+    await resetMails();
+    r = await A(OWNER, 'push/test', {});
+    ok('the test button alerts only the person who pressed it', r.status === 200 && r.j.sent === 1 && (await waitPushes(1)).map((g) => g.path).join() === '/push/owner', r.j);
+    r = await A(OWNER, 'push/unsubscribe', { endpoint: PUSH + '/push/owner' });
+    r = await A(OWNER, 'push/test', {});
+    ok('after turning alerts off on a device, nothing is sent to it', r.j.sent === 0);
+    ok('turning alerts on and off is logged', sql("SELECT COUNT(*) AS c FROM activity WHERE action IN ('alerts_on','alerts_off')")[0].c >= 4);
+  }
+
   console.log('Protecting health information (HIPAA-style safeguards)');
   r = await A(OWNER, 'settings', { values: { email_include_details: 'true' } });
   await resetMails();

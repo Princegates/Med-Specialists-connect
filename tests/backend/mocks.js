@@ -24,11 +24,14 @@ http.createServer(async (req, res) => {
 }).listen(9001, '127.0.0.1');
 http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ keys: [jwk] })); }).listen(9002, '127.0.0.1');
 // Mock email services (Resend, Brevo, SendGrid) on port 9003. Records every message; a key containing 'bad' is refused.
-const emails = [];
+const emails = [], pushes = [];
 http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
   if (req.method === 'GET' && req.url === '/mock/emails') return send(200, emails);
-  if (req.method === 'POST' && req.url === '/mock/reset') { emails.length = 0; return send(200, { ok: true }); }
+  if (req.method === 'POST' && req.url === '/mock/reset') { emails.length = 0; pushes.length = 0; return send(200, { ok: true }); }
+  // Mock push service: records every push it receives. A path containing 'gone' answers 410, as a real service does for a dead subscription.
+  if (req.method === 'GET' && req.url === '/mock/pushes') return send(200, pushes);
+  if (req.method === 'POST' && req.url.startsWith('/push/')) { await body(req); pushes.push({ path: req.url, headers: req.headers }); res.writeHead(req.url.includes('gone') ? 410 : 201); return res.end(); }
   const provider = req.url === '/emails' ? 'resend' : req.url === '/v3/smtp/email' ? 'brevo' : req.url === '/v3/mail/send' ? 'sendgrid' : null;
   if (!provider) return send(404, {});
   const key = provider === 'brevo' ? req.headers['api-key'] : (req.headers.authorization || '').replace('Bearer ', '');

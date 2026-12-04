@@ -6,6 +6,7 @@ import { findOrCreateClient, CONSENT_VERSION } from '../_lib/clients.js';
 import { newRef, newToken } from '../_lib/ids.js';
 import { emailInvoice, emailTeamNewRequest, emailReady } from '../_lib/email.js';
 import { audit } from '../_lib/audit.js';
+import { notifyStaff } from '../_lib/push.js';
 import { json, fail, readJson, clean, later } from '../_lib/http.js';
 import { visitMode, lineLabel, VISIT_LABEL, splitPackageLines } from '../_lib/packages.js';
 
@@ -95,6 +96,7 @@ export async function onRequestPost(context) {
       later(context, emailInvoice(env, made.id));
     }
   }
+  later(context, notifyStaff(env, { urgent: !!emergency || /^Urgent/i.test(urgency) }));
   later(context, emailTeamNewRequest(env, { ...row, serviceLabel: def.label, invoiceNumber: invoice && invoice.number, emergency, ref, visit: visit ? VISIT_LABEL[visit] : null }));
 
   // Tells the website it can skip its own email to the team, because this system has already emailed them.
