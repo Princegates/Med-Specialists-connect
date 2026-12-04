@@ -6,6 +6,7 @@ export const GROUPS = [
   { id: 'business', label: 'Business details' },
   { id: 'billing', label: 'Billing and prices' },
   { id: 'email', label: 'Email' },
+  { id: 'sms', label: 'SMS' },
   { id: 'payments', label: 'Payments' },
   { id: 'security', label: 'Security' }
 ];
@@ -35,6 +36,12 @@ export const DEFS = [
   { group: 'email', key: 'email_include_details', label: 'Put patient details (name, phone, health note) in team emails', type: 'bool', default: 'false', help: 'Off is safer: the email only gives the case reference, service and urgency, and staff open the console for the rest. Email is not a secure place for health information.' },
   { group: 'email', key: 'send_invoice_email', label: 'Email the client their invoice', type: 'bool', default: 'true' },
   { group: 'email', key: 'send_receipt_email', label: 'Email the client a receipt when they pay', type: 'bool', default: 'true' },
+  { group: 'sms', key: 'sms_provider', label: 'Text message service', type: 'select', options: ['none', 'hubtel'], labels: { none: 'Not set up', hubtel: 'Hubtel (Ghana)' }, default: 'none', help: 'Used to text a clinic patient their payment link. You need a Hubtel account with an approved sender name.' },
+  { group: 'sms', key: 'sms_client_id', label: 'Hubtel Client ID', type: 'text', help: 'From your Hubtel dashboard: Developers, then API keys.' },
+  { group: 'sms', key: 'sms_client_secret', label: 'Hubtel Client Secret', type: 'secret' },
+  { group: 'sms', key: 'sms_sender_id', label: 'Sender name', type: 'text', help: 'Up to 11 letters or numbers, approved by Hubtel. This is what the patient sees as the sender.' },
+  { group: 'sms', key: 'send_invoice_sms', label: 'Text the payment link when a clinic invoice is made', type: 'bool', default: 'true' },
+  { group: 'sms', key: 'sms_verified', label: 'Text messaging verified by a successful test', type: 'bool', default: 'false', readonly: true },
   { group: 'email', key: 'email_verified', label: 'Email sending verified by a successful test', type: 'bool', default: 'false', readonly: true },
 
   { group: 'payments', key: 'payment_provider', label: 'Payment provider', type: 'select', options: ['paystack'], default: 'paystack' },
@@ -106,6 +113,7 @@ function validate(def, v) {
   if (def.type === 'select') return def.options.includes(v) ? v : null;
   if (def.type === 'email') return v === '' || EMAIL.test(v) ? v : null;
   if (def.key === 'email_notify_to') return v.split(',').map((x) => x.trim()).filter(Boolean).every((x) => EMAIL.test(x)) ? v.split(',').map((x) => x.trim()).filter(Boolean).join(', ') : null;
+  if (def.key === 'sms_sender_id') return v === '' || /^[A-Za-z0-9 ]{1,11}$/.test(v) ? v : null;
   if (def.type === 'textarea') return v.length <= 600 ? v : null;
   return v.length <= 300 ? v : null;
 }
@@ -143,6 +151,7 @@ export async function saveSettings(env, values, clear, actor) {
   }
   // Changing how email or payments connect means the earlier successful test no longer proves anything.
   if (changed.some((k) => ['email_provider', 'email_api_key', 'email_from_address'].includes(k))) stmts.push(upsert('email_verified', 'false', false));
+  if (changed.some((k) => ['sms_provider', 'sms_client_id', 'sms_client_secret', 'sms_sender_id'].includes(k))) stmts.push(upsert('sms_verified', 'false', false));
   if (changed.includes('paystack_secret_key')) stmts.push(upsert('payments_verified', 'false', false));
   if (stmts.length) await env.DB.batch(stmts);
   forgetSettings();

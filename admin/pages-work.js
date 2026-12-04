@@ -425,15 +425,16 @@
   var CLINIC_KINDS = [['service', 'Service or procedure'], ['medication', 'Medication'], ['equipment', 'Equipment'], ['consumables', 'Consumables and supplies'], ['lab', 'Laboratory test'], ['other', 'Other']];
   function clinicLines() {
     var box = el('div', { class: 'c-lines clinic-lines' }), total = el('p', { class: 'c-total' });
-    function sum() { var t = 0; box.querySelectorAll('.clinic-line').forEach(function (r) { var i = r.querySelectorAll('input'); var q = parseFloat(i[1].value), u = parseFloat(i[2].value); if (q > 0 && u > 0) { var amt = Math.round(q * u * 100); t += amt; r.querySelector('output').textContent = C.money(amt); } else r.querySelector('output').textContent = ''; }); total.textContent = 'Total ' + C.money(t); }
+    function sum() { var t = 0; box.querySelectorAll('.clinic-line').forEach(function (r) { var i = r.querySelectorAll('input'); var q = parseFloat(i[1].value), u = parseFloat(i[2].value); if (q > 0 && u > 0) { var amt = Math.round(q * u * 100); t += amt; r.querySelector('output').textContent = C.money(amt); } else r.querySelector('output').textContent = '\u2014'; }); total.textContent = 'Total ' + C.money(t); }
+    function fld(cls, label, control) { return el('label', { class: 'cl-f ' + cls }, el('span', { text: label }), control); }
     function add(kind, item) {
       var row = el('div', { class: 'clinic-line' },
-        C.select(CLINIC_KINDS, kind || 'service', { 'aria-label': 'Type of cost' }),
-        el('input', { type: 'text', 'aria-label': 'Item', maxlength: 100, placeholder: 'Item, for example Dialysis session', value: item || '' }),
-        el('input', { type: 'number', 'aria-label': 'Quantity', min: '0', step: '0.01', value: '1', inputmode: 'decimal', on: { input: sum } }),
-        el('input', { type: 'number', 'aria-label': 'Price each in cedis', min: '0', step: '0.01', placeholder: '0.00', inputmode: 'decimal', on: { input: sum } }),
-        el('output', { 'aria-label': 'Line total' }),
-        el('button', { type: 'button', class: 'c-x', 'aria-label': 'Remove line', text: '×', on: { click: function () { row.remove(); sum(); } } }));
+        fld('cl-kind', 'Type', C.select(CLINIC_KINDS, kind || 'service')),
+        fld('cl-item', 'Item', el('input', { type: 'text', maxlength: 100, placeholder: 'For example Dialysis session', value: item || '', autocomplete: 'off' })),
+        fld('cl-qty', 'Quantity', el('input', { type: 'number', min: '0', step: '0.01', value: '1', inputmode: 'decimal', on: { input: sum } })),
+        fld('cl-price', 'Price each (GH\u20b5)', el('input', { type: 'number', min: '0', step: '0.01', placeholder: '0.00', inputmode: 'decimal', on: { input: sum } })),
+        el('div', { class: 'cl-f cl-total' }, el('span', { text: 'Line total' }), el('output')),
+        el('button', { type: 'button', class: 'c-x', 'aria-label': 'Remove this line', text: '\u00d7', on: { click: function () { row.remove(); sum(); } } }));
       box.append(row); sum(); return row;
     }
     add('service'); add('medication'); add('equipment');
@@ -456,7 +457,7 @@
           var phone = f.phone.value;
           setTimeout(function () {
             C.dialog({ title: 'Invoice ' + r.invoice.number + ' is ready', submit: 'Done',
-              intro: C.money(r.invoice.total) + ' for ' + f.name.value + '.' + (r.emailed ? ' It was also emailed.' : '') + ' Send the payment link to the patient:',
+              intro: C.money(r.invoice.total) + ' for ' + f.name.value + '.' + (r.emailed ? ' It was also emailed.' : '') + (r.sms && r.sms.sent ? ' The payment link was texted to ' + phone + '.' : '') + (r.sms && r.sms.ready && !r.sms.sent ? ' The text could not be sent (' + (r.sms.error || 'unknown reason') + '). Use WhatsApp or copy the link.' : '') + (r.sms && r.sms.sent ? '' : ' Send the payment link to the patient:'),
               body: el('div', { class: 'c-actions left' },
                 el('a', { class: 'btn btn-small', href: C.waLink(phone, msg), target: '_blank', rel: 'noopener', text: 'Send by WhatsApp' }),
                 el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Copy payment link', on: { click: function () { (navigator.clipboard ? navigator.clipboard.writeText(r.invoice.payUrl) : Promise.reject()).then(function () { C.say('Link copied.'); }, function () { C.say('Could not copy. Open the invoice and copy the address.', true); }); } } }),
@@ -477,6 +478,7 @@
           var link = location.origin + '/invoice?id=' + i.id, acts = el('div', { class: 'c-actions left' }, el('a', { href: '/invoice?id=' + i.id, target: '_blank', rel: 'noopener', text: 'Open' }), el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Copy link', on: { click: function () { copy(link); } } }));
           if (i.status === 'issued') {
             if (i.email && C.can('billing.create')) acts.append(el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Email again', on: { click: function () { C.api('invoices/' + i.id + '/resend', {}).then(function () { C.say('Invoice emailed.'); }).catch(C.fail); } } }));
+            if (C.can('billing.create')) acts.append(el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Text link', on: { click: function () { C.api('invoices/' + i.id + '/sms', {}).then(function () { C.say('Payment link texted to ' + i.phone + '.'); }).catch(C.fail); } } }));
             acts.append(el('a', { href: C.waLink(i.phone, 'Hello ' + i.name + ', your invoice ' + i.number + ' (' + C.money(i.total) + '): ' + link), target: '_blank', rel: 'noopener', text: 'WhatsApp' }));
             if (C.can('billing.manage')) {
               acts.append(el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Mark paid', on: { click: function () {

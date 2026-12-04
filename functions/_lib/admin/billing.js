@@ -3,6 +3,8 @@ import { markInvoicePaid } from '../db.js';
 import { emailInvoice, emailReceipt } from '../email.js';
 import { audit } from '../audit.js';
 import { json, fail, clean, later } from '../http.js';
+import { sendSms, smsReady, invoiceText } from '../sms.js';
+import { getSetting } from '../settings.js';
 
 export async function listInvoices(x) {
   if (!can(x.staff, 'billing.view')) return fail(403, 'Not allowed.');
@@ -66,6 +68,20 @@ export async function resend(x, id) {
   if (r.skipped) return fail(409, 'Email is not set up, switched off for invoices, or the client has no email address.');
   if (!r.ok) return fail(502, r.error);
   await audit(x.env, x.staff.email, 'invoice', id, 'emailed', 'Invoice sent again');
+  return json({ ok: true });
+}
+
+// Texts the payment link of an unpaid invoice to the client's phone (needs the text message service set up).
+export async function textLink(x, id) {
+  if (!can(x.staff, 'billing.create')) return fail(403, 'Not allowed.');
+  const inv = await x.env.DB.prepare('SELECT i.id, i.number, i.total, i.status, r.name, r.phone FROM invoices i JOIN requests r ON r.id = i.request_id WHERE i.id = ?').bind(id).first();
+  if (!inv) return fail(404, 'Invoice not found.');
+  if (inv.status !== 'issued') return fail(409, 'Only an unpaid invoice can be texted.');
+  if (!(await smsReady(x.env))) return fail(409, 'Text messaging is not set up. Add your Hubtel details under Settings, SMS.');
+  const site = ((await getSetting(x.env, 'site_url')) || '').replace(/\/$/, '') || new URL(x.request.url).origin;
+  const r = await sendSms(x.env, { to: inv.phone, content: invoiceText({ name: inv.name, number: inv.number, total: inv.total, url: `${site}/invoice?id=${inv.id}` }), kind: 'invoice' });
+  if (!r.ok) return fail(502, r.error);
+  await audit(x.env, x.staff.email, 'invoice', id, 'texted', 'Payment link sent by text message');
   return json({ ok: true });
 }
 

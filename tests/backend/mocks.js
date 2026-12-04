@@ -24,11 +24,20 @@ http.createServer(async (req, res) => {
 }).listen(9001, '127.0.0.1');
 http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ keys: [jwk] })); }).listen(9002, '127.0.0.1');
 // Mock email services (Resend, Brevo, SendGrid) on port 9003. Records every message; a key containing 'bad' is refused.
-const emails = [], pushes = [];
+const emails = [], pushes = [], texts = [];
 http.createServer(async (req, res) => {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
   if (req.method === 'GET' && req.url === '/mock/emails') return send(200, emails);
-  if (req.method === 'POST' && req.url === '/mock/reset') { emails.length = 0; pushes.length = 0; return send(200, { ok: true }); }
+  if (req.method === 'POST' && req.url === '/mock/reset') { emails.length = 0; pushes.length = 0; texts.length = 0; return send(200, { ok: true }); }
+  // Mock Hubtel: records each text message. A Client Secret containing 'bad' is refused (401), as Hubtel does for wrong keys.
+  if (req.method === 'GET' && req.url === '/mock/sms') return send(200, texts);
+  if (req.method === 'POST' && req.url === '/v1/messages/send') {
+    const auth = req.headers.authorization || '', b = JSON.parse((await body(req)) || '{}');
+    const cred = Buffer.from(auth.replace('Basic ', ''), 'base64').toString();
+    if (!auth.startsWith('Basic ') || cred.includes('bad')) return send(401, { message: 'Unauthorized' });
+    texts.push({ cred, body: b });
+    return send(200, { rate: 1, messageId: 'mock-' + texts.length, status: 0, networkId: '62002' });
+  }
   // Mock push service: records every push it receives. A path containing 'gone' answers 410, as a real service does for a dead subscription.
   if (req.method === 'GET' && req.url === '/mock/pushes') return send(200, pushes);
   if (req.method === 'POST' && req.url.startsWith('/push/')) { await body(req); pushes.push({ path: req.url, headers: req.headers }); res.writeHead(req.url.includes('gone') ? 410 : 201); return res.end(); }

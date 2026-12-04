@@ -95,6 +95,17 @@
           el('button', { class: 'btn btn-small', type: 'button', text: 'Send a test email', on: { click: function () { C.api('settings/test-email', { to: to.value }).then(function (r) { C.say('Test email sent to ' + r.to + '.'); C.render(); }).catch(C.fail); } } })));
         v.append(C.section('Recent emails', C.table(['When', 'Kind', 'To', 'Result'], d.emailLog.map(function (m) { return [C.dateTime(m.at), m.kind || '', m.recipient || '', m.ok ? C.tag('Sent', 'good') : C.tag('Failed: ' + (m.error || ''), 'warn')]; }), 'No emails sent yet.')));
       }
+      if (tab === 'sms' && canEdit) {
+        var smsTo = C.input('tel', '', { placeholder: 'A mobile number, for example 0244123456', inputmode: 'tel', autocomplete: 'off' });
+        v.append(C.section('Set up Hubtel', el('ol', { class: 'c-steps' },
+          el('li', { text: 'In your Hubtel dashboard open Developers, then API keys, and create or copy your Client ID and Client Secret.' }),
+          el('li', { text: 'Ask Hubtel to approve a sender name (up to 11 letters or numbers, for example MEDsConnect).' }),
+          el('li', { text: 'Choose Hubtel above, enter the three details, and save.' }),
+          el('li', { text: 'Send yourself a test text below. When it arrives, clinic patients get their payment link by text automatically.' }))));
+        v.append(C.section('Check that text messages work', el('p', { class: 'c-note', text: 'Save your settings first, then send a test text. This sends one real message and uses one Hubtel credit.' }), C.field('Send the test to', smsTo),
+          el('button', { class: 'btn btn-small', type: 'button', text: 'Send a test text', on: { click: function () { C.api('settings/test-sms', { to: smsTo.value }).then(function () { C.say('Test text sent.'); C.render(); }).catch(C.fail); } } })));
+        v.append(C.section('Recent text messages', C.table(['When', 'Kind', 'To', 'Result'], (d.smsLog || []).map(function (m) { return [C.dateTime(m.at), m.kind || '', m.recipient || '', m.ok ? C.tag('Sent', 'good') : C.tag('Failed: ' + (m.error || ''), 'warn')]; }), 'No text messages sent yet.')));
+      }
       if (tab === 'payments') {
         v.append(C.section('Set up Paystack', el('ol', { class: 'c-steps' },
           el('li', { text: 'In your Paystack dashboard open Settings, then API Keys and Webhooks.' }),

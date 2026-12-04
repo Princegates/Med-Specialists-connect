@@ -5,6 +5,7 @@ import { nowIso, createInvoice } from '../db.js';
 import { emailInvoice } from '../email.js';
 import { getSetting } from '../settings.js';
 import { getService } from '../services.js';
+import { sendSms, smsReady, invoiceText } from '../sms.js';
 import { create as createCase } from './cases.js';
 
 // A walk-in patient at the clinic, for any service (dialysis, a consultation, a procedure ...). After the visit, staff
@@ -63,5 +64,12 @@ export async function create(x) {
   await audit(x.env, x.staff.email, 'invoice', inv.id, 'issued', `${inv.number} (clinic)`);
   if (email) later(x.context, emailInvoice(x.env, inv.id));
   const site = ((await getSetting(x.env, 'site_url')) || '').replace(/\/$/, '') || new URL(x.request.url).origin;
-  return json({ ok: true, caseId: made.id, invoice: { id: inv.id, number: inv.number, total: inv.total, url: `/invoice?id=${inv.id}`, payUrl: `${site}/invoice?id=${inv.id}` }, emailed: !!email });
+  // Text the payment link to the patient's phone when the text message service is set up. A failed text never stops the invoice.
+  let sms = { sent: false, ready: await smsReady(x.env) && (await getSetting(x.env, 'send_invoice_sms')) !== 'false' };
+  if (sms.ready) {
+    const r = await sendSms(x.env, { to: phone, content: invoiceText({ name, number: inv.number, total: inv.total, url: `${site}/invoice?id=${inv.id}` }), kind: 'invoice' });
+    sms = { ready: true, sent: r.ok, error: r.ok ? undefined : r.error };
+    if (r.ok) await audit(x.env, x.staff.email, 'invoice', inv.id, 'texted', 'Payment link sent by text message');
+  }
+  return json({ ok: true, caseId: made.id, invoice: { id: inv.id, number: inv.number, total: inv.total, url: `/invoice?id=${inv.id}`, payUrl: `${site}/invoice?id=${inv.id}` }, emailed: !!email, sms });
 }

@@ -4,6 +4,7 @@ import { sendEmail } from '../email.js';
 import { verifyPassword } from '../auth.js';
 import { audit } from '../audit.js';
 import { json, fail, clean } from '../http.js';
+import { sendSms } from '../sms.js';
 
 export async function get(x) {
   if (!can(x.staff, 'settings.view')) return fail(403, 'Not allowed.');
@@ -11,7 +12,8 @@ export async function get(x) {
   const log = (await x.env.DB.prepare('SELECT at, kind, recipient, subject, ok, error FROM email_log ORDER BY id DESC LIMIT 10').all()).results;
   return json({ ok: true, groups: GROUPS, settings: await describeSettings(x.env),
     encryptionKeySet: !!x.env.SETTINGS_ENC_KEY && String(x.env.SETTINGS_ENC_KEY).length >= 24,
-    webhookUrl: `${site}/api/paystack-webhook`, emailLog: log });
+    webhookUrl: `${site}/api/paystack-webhook`, emailLog: log,
+    smsLog: (await x.env.DB.prepare('SELECT at, kind, recipient, ok, error FROM sms_log ORDER BY id DESC LIMIT 10').all()).results });
 }
 
 export async function save(x) {
@@ -37,6 +39,16 @@ export async function testEmail(x) {
   await markVerified(x.env, 'email_verified', r.ok, x.staff.email);
   await audit(x.env, x.staff.email, 'settings', null, 'test-email', r.ok ? 'passed' : 'failed');
   return r.ok ? json({ ok: true, to }) : fail(502, r.error);
+}
+
+// Sends one real text message with the saved Hubtel details, to prove they work.
+export async function testSms(x) {
+  if (!can(x.staff, 'settings.edit')) return fail(403, 'Not allowed.');
+  const to = clean(x.body.to, 30);
+  const r = await sendSms(x.env, { to, content: 'Test message from MEDs Specialists Connect. Your text message settings work.', kind: 'test' });
+  await markVerified(x.env, 'sms_verified', r.ok, x.staff.email);
+  await audit(x.env, x.staff.email, 'settings', null, 'test-sms', r.ok ? 'passed' : 'failed');
+  return r.ok ? json({ ok: true }) : fail(502, r.error);
 }
 
 // Asks Paystack a harmless question with the saved key to prove the key works.

@@ -223,6 +223,11 @@ const MIGRATIONS = [
       `CREATE TABLE IF NOT EXISTS push_subscriptions (id TEXT PRIMARY KEY, staff_id TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT, auth TEXT, agent TEXT, created_at TEXT NOT NULL, last_ok TEXT, fails INTEGER NOT NULL DEFAULT 0)`,
       `CREATE INDEX IF NOT EXISTS idx_push_staff ON push_subscriptions(staff_id)`
     ]
+  },
+  {
+    id: '0012_sms',
+    // A short record of text messages sent (number partly hidden, no message text).
+    sql: [`CREATE TABLE IF NOT EXISTS sms_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT, recipient TEXT, ok INTEGER NOT NULL, error TEXT)`]
   }
 ];
 
