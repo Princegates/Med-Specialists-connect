@@ -598,21 +598,6 @@
 
   /* ================= The services index and the request steps ================= */
 
-  // The front desk: pointing at (or tabbing to) a service shows its photo beside the list.
-  var desk = document.querySelector('.desk');
-  if (desk) {
-    var deskRows = [].slice.call(desk.querySelectorAll('.dir li')), deskShots = [].slice.call(desk.querySelectorAll('.desk-view img'));
-    var showShot = function (li) {
-      var k = Number(li.getAttribute('data-shot'));
-      deskRows.forEach(function (r) { r.classList.toggle('on', r === li); });
-      deskShots.forEach(function (im, i) { im.classList.toggle('on', i === k); });
-    };
-    deskRows.forEach(function (li) {
-      li.addEventListener('mouseenter', function () { showShot(li); });
-      li.addEventListener('focusin', function () { showShot(li); });
-    });
-    if (deskRows[0]) showShot(deskRows[0]);
-  }
 
   /* ================= Motion: the headline, sections rising, photographs uncovered =================
      site.css only moves these while motion is allowed ("Less movement" and the device setting both turn it off),

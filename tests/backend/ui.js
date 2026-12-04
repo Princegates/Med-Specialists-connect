@@ -191,9 +191,6 @@ const COOKIE = '__Host-msc_session';
   await p.evaluate(() => document.querySelector('#fees').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(500);
   ok('after scrolling it turns solid with dark text', await p.evaluate(() => document.querySelector('.site-header').classList.contains('scrolled') && getComputedStyle(document.querySelector('.nav a')).color === 'rgb(31, 26, 29)'));
   ok('the main buttons are the logo pink with white text', await p.evaluate(() => { const b = getComputedStyle(document.querySelector('#wiz-next')); return b.backgroundColor === 'rgb(200, 0, 74)' && b.color === 'rgb(255, 255, 255)'; }));
-  await p.evaluate(() => document.querySelector('#patients').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(300);
-  await p.hover('.dir li:nth-child(3)'); await p.waitForTimeout(300);
-  ok('pointing at a service shows its photo beside the list', await p.evaluate(() => document.querySelectorAll('.desk-view img')[2].classList.contains('on') && document.querySelectorAll('.desk-view img.on').length === 1));
   ok('no "Illustrative image" label is stamped on the photos', !(await p.evaluate(() => document.body.innerText)).includes('Illustrative image') && (await p.locator('.photo-caption').count()) === 0);
   ok('the request section no longer has the pink reassurance text or the yellow 112 box above the form', !(await p.evaluate(() => document.body.innerText)).includes('You see the price before you pay') && (await p.locator('.reassure, .note-112').count()) === 0);
   ok('the On-call dialysis button at the top dials the clinic directly', await p.evaluate(() => { const a = [...document.querySelectorAll('.pick a')].find((x) => /On-call dialysis/.test(x.textContent)); return !!a && a.getAttribute('href') === 'tel:+233243560080' && !a.hasAttribute('data-service'); }));
@@ -362,9 +359,7 @@ const COOKIE = '__Host-msc_session';
 
   console.log('The services section lists only the listed services');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
-  const deskText = await p.innerText('#patients');
-  ok('Our services offers only the listed services: specialist consultations, care at home, check-ups and lab tests, on-call dialysis, advice', ['Specialist consultations', 'Care at home', 'Health check-ups and lab tests', 'On-call dialysis', 'Advice on where to go'].every((t) => deskText.includes(t)) && !/Insurance|Ambulance|Second medical|Hospital admission/.test(deskText), deskText.slice(0, 200));
-  ok('and every Request link there picks a service the form really offers', await p.evaluate(() => [...document.querySelectorAll('#patients a[data-service]')].filter((a) => a.getAttribute('data-service')).every((a) => [...document.querySelectorAll('#r-service option')].some((o) => o.value === a.getAttribute('data-service')))));
+  ok('the "Your virtual hospital front desk" section is gone, and no link points to it', !(await p.evaluate(() => !!document.getElementById('patients') || /virtual hospital front desk/i.test(document.body.innerText) || [...document.querySelectorAll('a')].some((a) => /#patients/.test(a.getAttribute('href') || '')))));
   ok('no link on the home page picks a service that is not offered', await p.evaluate(() => [...document.querySelectorAll('[data-service]')].filter((a) => a.getAttribute('data-service')).every((a) => [...document.querySelectorAll('#r-service option')].some((o) => o.value === a.getAttribute('data-service')))));
 
   console.log('Browser protections');
@@ -380,7 +375,6 @@ const COOKIE = '__Host-msc_session';
   console.log('Home page buttons');
   await p.goto(B + '/index.html'); await p.waitForTimeout(900);
   ok('the six big buttons on the opening screen have small icons, not giant ones', await p.evaluate(() => { const l = [...document.querySelectorAll('.pick a')]; return l.length === 6 && l.every((a) => { const i = a.querySelector('svg').getBoundingClientRect(), r = a.getBoundingClientRect(); return i.width <= 40 && i.height <= 40 && r.height <= 90 && a.querySelector('.pic'); }); }));
-  ok('and the icons in the services list are small too', await p.evaluate(() => [...document.querySelectorAll('#patients .pic svg')].every((s) => s.getBoundingClientRect().width <= 48)));
   await p.screenshot({ path: S + 'ui-site-hero.png' });
 
   console.log('Menu, founder, vision, network page');
@@ -405,7 +399,7 @@ const COOKIE = '__Host-msc_session';
   await axe(p, 'home page with founder and vision');
   await p.goto(B + '/network'); await p.waitForTimeout(400);
   ok('the network page explains who is in the network and how they are chosen, and invents no partners', /Our healthcare network/.test(await p.innerText('h1')) && /How we choose/.test(await p.innerText('main')) && /Partner listings are on their way/.test(await p.innerText('main')));
-  ok('its menu links work from the sub-page', (await p.getAttribute('#nav a:has-text("Our services")', 'href')) === '/#patients');
+  ok('its menu links work from the sub-page', (await p.getAttribute('#nav a:has-text("Our services")', 'href')) === '/#fees');
   await axe(p, 'network page');
   await p.screenshot({ path: S + 'ui-site-network.png' });
   const m2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const mp2 = await m2.newPage();
