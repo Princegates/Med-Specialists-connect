@@ -205,3 +205,46 @@ dialog h2 { margin: 0 0 12px; font-size: 1.25rem; }
 .c-codes code, .c-key { padding: 6px 10px; border-radius: 8px; background: var(--pink-tint); border: 1px solid var(--pink-line); font-size: 1rem; letter-spacing: .04em; overflow-wrap: anywhere; }
 
 .c-kcard strong { font-size: .98rem; line-height: 1.3; }
+
+/* ===== The console as a phone app ===== */
+.c-tabbar { display: none; }
+.c-offline { position: sticky; top: 0; z-index: 80; margin: 0; padding: 8px 14px; background: #b00020; color: #fff; font-weight: 700; text-align: center; font-size: .92rem; }
+.c-offline[hidden] { display: none; }
+@media (max-width: 860px) {
+  :root { --tab-h: 62px; }
+  body.console { padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); -webkit-tap-highlight-color: transparent; }
+  .c-bar { padding-top: max(8px, env(safe-area-inset-top)); }
+  .c-menu { display: none; }
+  .c-view { padding: 16px max(14px, env(safe-area-inset-left)) 28px max(14px, env(safe-area-inset-right)); }
+  .c-tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--pink-line); box-shadow: 0 -6px 18px rgba(0, 0, 0, .08); }
+  .c-tabbar a, .c-tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; border: 0; background: transparent; color: var(--ink-soft); font: 700 .72rem/1.1 var(--font-body, inherit); text-decoration: none; cursor: pointer; padding: 6px 2px; }
+  .c-tabbar a[aria-current="page"], .c-tabbar button[aria-expanded="true"] { color: var(--accent); }
+  .c-tabbar a[aria-current="page"] svg, .c-tabbar button[aria-expanded="true"] svg { stroke-width: 2.6; }
+  .c-tabbar a:focus-visible, .c-tabbar button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  /* the full menu rises from the tab bar like a sheet */
+  .c-nav { position: fixed; top: auto; left: 0; right: 0; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); max-height: 72vh; overflow-y: auto; border: 0; border-top: 1px solid var(--pink-line); border-radius: 18px 18px 0 0; box-shadow: 0 -12px 30px rgba(0, 0, 0, .22); z-index: 55; }
+  .c-toast { bottom: calc(var(--tab-h) + 14px + env(safe-area-inset-bottom)); }
+  /* comfortable thumbs */
+  .c-iconbtn, .c-nav a, .c-nav-out, .btn, .btn-small, .c-seg button { min-height: 44px; }
+  .c-field input, .c-field select, .c-field textarea, .c-search input, .c-form textarea { font-size: 16px; min-height: 44px; }
+  .c-pagehead { flex-wrap: wrap; gap: 10px; }
+  .c-pagehead .c-actions { width: 100%; }
+  .c-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .c-kpis { grid-template-columns: minmax(0, 1fr); }
+  /* tables become cards: each row a card, each cell a labelled line */
+  .c-tablewrap { overflow: visible; }
+  .c-table, .c-table tbody, .c-table tr, .c-table td { display: block; width: 100%; box-sizing: border-box; min-width: 0; }
+  .c-table td { overflow-wrap: anywhere; }
+  .c-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .c-table tr { margin: 0 0 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--pink-line); border-radius: 14px; }
+  .c-table td { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 7px 0; border: 0; border-bottom: 1px dashed var(--pink-line); text-align: right; }
+  .c-table td:last-child { border-bottom: 0; }
+  .c-table td::before { content: attr(data-label); flex: none; max-width: 38%; text-align: left; font-size: .78rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-soft); }
+  .c-table td[data-label=""]::before, .c-table td[data-label="Select"]::before { content: none; }
+  .c-table td:empty { display: none; }
+  .c-table td > div { text-align: right; }
+}
+@media (display-mode: standalone) {
+  body.console { overscroll-behavior-y: none; }
+  .c-search input, .c-view { -webkit-user-select: text; }
+}

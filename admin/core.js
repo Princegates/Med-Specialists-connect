@@ -36,7 +36,7 @@
 
   C.api = function (path, body) {
     var opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
-    return fetch('/api/admin/' + path, opts).then(function (r) {
+    return fetch('/api/admin/' + path, opts).catch(function () { var e = new Error('No internet connection. Check your signal and try again.'); e.offline = true; throw e; }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { location.replace('login.html'); }
         if (!r.ok || j.ok === false) { var e = new Error(j.error || 'Something went wrong.'); e.status = r.status; e.code = j.code; throw e; }
@@ -87,7 +87,7 @@
     if (!rows.length) return el('p', { class: 'c-note', text: empty || 'Nothing to show.' });
     return el('div', { class: 'c-tablewrap' }, el('table', { class: 'c-table' },
       el('thead', {}, el('tr', {}, heads.map(function (h) { return el('th', { scope: 'col', text: h }); }))),
-      el('tbody', {}, rows.map(function (r) { return el('tr', { class: r.cls }, (r.cells || r).map(function (c) { return el('td', {}, c); })); }))));
+      el('tbody', {}, rows.map(function (r) { return el('tr', { class: r.cls }, (r.cells || r).map(function (c, i) { return el('td', { 'data-label': heads[i] || '' }, c); })); }))));
   };
   C.tile = function (label, value, tone) { return el('div', { class: 'c-tile' + (tone ? ' ' + tone : '') }, el('div', { class: 'c-tile-n', text: String(value) }), el('div', { class: 'c-tile-l', text: label })); };
   C.tag = function (text, tone) { return el('span', { class: 'c-tag' + (tone ? ' ' + tone : ''), text: text }); };
@@ -162,10 +162,10 @@
     var parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/'), name = parts[0].split('?')[0], id = parts[1] && decodeURIComponent(parts[1]);
     var r = C.routes[name]; var view = document.getElementById('view');
     if (!r || (r.perm && !C.can(r.perm))) { view.replaceChildren(el('p', { class: 'c-note', text: 'This page is not available to your role.' })); return; }
-    document.querySelectorAll('.c-nav a').forEach(function (a) { a.setAttribute('aria-current', a.dataset.route === name ? 'page' : 'false'); });
+    document.querySelectorAll('.c-nav a, .c-tabbar a').forEach(function (a) { a.setAttribute('aria-current', a.dataset.route === name ? 'page' : 'false'); });
     document.title = r.label + ' | Staff console';
     view.replaceChildren(el('p', { class: 'c-note', role: 'status', text: 'Loading…' }));
-    document.getElementById('c-nav').classList.remove('open'); document.getElementById('menu-btn').setAttribute('aria-expanded', 'false');
+    document.getElementById('c-nav').classList.remove('open'); document.getElementById('menu-btn').setAttribute('aria-expanded', 'false'); var mb = document.getElementById('more-btn'); if (mb) mb.setAttribute('aria-expanded', 'false');
     Promise.resolve(r.fn(id)).then(function (node) {
       view.replaceChildren(node); view.focus({ preventScroll: true });
     }).catch(function (e) { view.replaceChildren(el('p', { class: 'c-error', role: 'alert', text: e.message })); });

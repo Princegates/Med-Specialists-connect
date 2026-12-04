@@ -2,19 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c8003f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MEDs Staff">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/admin/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
   <meta name="robots" content="noindex, nofollow">
   <title>Staff console | MEDs Specialists Connect</title>
   <link rel="icon" type="image/png" href="../assets/logo-icon.png">
   <link rel="stylesheet" href="../styles.css?v=8">
-  <link rel="stylesheet" href="admin.css?v=12">
+  <link rel="stylesheet" href="admin.css?v=14">
   <script src="/assets/boot.js"></script>
 </head>
 <body class="console">
   <a class="skip" href="#view">Skip to content</a>
   <header class="c-bar">
     <button class="c-menu c-iconbtn" type="button" id="menu-btn" aria-expanded="false" aria-controls="c-nav" aria-label="Menu"></button>
-    <a class="c-brand" href="#/dashboard"><img src="../assets/logo-icon.png" alt="" width="32" height="32"><span>MEDs <b>Staff console</b></span></a>
+    <a class="c-brand" href="#/dashboard" aria-label="MEDs Staff console, dashboard"><img src="../assets/logo-icon.png" alt="" width="32" height="32"><span>MEDs <b>Staff console</b></span></a>
     <div class="c-search" role="search">
       <label class="sr" for="gsearch">Search cases, clients and providers</label>
       <span class="c-search-ic" id="search-ic"></span>
@@ -29,10 +36,10 @@
     <main id="view" class="c-view" tabindex="-1"><p class="c-note" role="status">Loading…</p></main>
   </div>
   <div class="c-toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="core.js?v=8"></script>
+  <script src="core.js?v=9"></script>
   <script src="pages-work.js?v=12"></script>
   <script src="pages-insight.js?v=11"></script>
   <script src="pages-admin.js?v=12"></script>
-  <script src="start.js?v=9"></script>
+  <script src="start.js?v=10"></script>
 </body>
 </html>

@@ -562,9 +562,26 @@ const COOKIE = '__Host-msc_session';
 
   const mc = await b.newContext({ viewport: { width: 390, height: 800 } });
   const mp = await uiLogin(mc, OWNER, PW, secret); await mp.goto(B + '/admin/#/cases'); await mp.waitForSelector('.c-table tbody tr');
-  ok('on a phone the menu is behind a button', !(await mp.isVisible('#c-nav')) && (await mp.isVisible('#menu-btn')));
-  await mp.click('#menu-btn'); ok('the menu button opens it', await mp.isVisible('#c-nav'));
-  await mp.keyboard.press('Escape'); await mp.click('#menu-btn');
+  ok('on a phone the console has a bottom tab bar with Dashboard, Cases, Tasks, Calendar and More', await mp.evaluate(() => { const bar = document.getElementById('tabbar'); const t = bar && getComputedStyle(bar); return !!bar && t.display !== 'none' && t.position === 'fixed' && ['Dashboard', 'Cases', 'Tasks', 'Calendar', 'More'].every((x) => bar.innerText.includes(x)); }));
+  ok('the menu is out of the way until More is tapped, and the old top menu button is gone on a phone', !(await mp.isVisible('#c-nav')) && !(await mp.isVisible('#menu-btn')));
+  await mp.click('#more-btn'); await mp.waitForTimeout(250);
+  ok('More opens the full menu as a sheet above the tab bar', await mp.evaluate(() => { const n = document.getElementById('c-nav').getBoundingClientRect(), t = document.getElementById('tabbar').getBoundingClientRect(); return n.height > 100 && n.bottom <= t.top + 1 && document.getElementById('more-btn').getAttribute('aria-expanded') === 'true'; }));
+  ok('the menu offers to install the console as an app', (await mp.locator('#c-nav #install-btn').count()) === 1);
+  await mp.click('#c-nav a[data-route="clients"]'); await mp.waitForTimeout(500);
+  ok('choosing something closes the menu and shows it', !(await mp.isVisible('#c-nav')) && /#\/clients/.test(mp.url()));
+  await mp.click('#tabbar a[data-route="tasks"]'); await mp.waitForTimeout(500);
+  ok('a tab goes straight there and is marked as the current one', /#\/tasks/.test(mp.url()) && (await mp.getAttribute('#tabbar a[data-route="tasks"]', 'aria-current')) === 'page' && (await mp.getAttribute('#tabbar a[data-route="cases"]', 'aria-current')) === 'false');
+  await mp.click('#tabbar a[data-route="cases"]'); await mp.waitForSelector('.c-table tbody tr'); await mp.waitForTimeout(500);
+  ok('on a phone each case is a card with labelled lines, not a wide table', await mp.evaluate(() => { const tr = document.querySelector('.c-table tbody tr'), td = tr.querySelector('td[data-label="Status"]'); return getComputedStyle(tr).display === 'block' && !!td && getComputedStyle(td, '::before').content.includes('Status') && document.documentElement.scrollWidth <= innerWidth + 1; }));
+  await axe(mp, 'cases as cards on a phone');
+  ok('inputs are 16px so the phone does not zoom in', await mp.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.c-search input')).fontSize) >= 16));
+  await mc.setOffline(true); await mp.waitForTimeout(400);
+  ok('with no signal a red offline notice appears', await mp.isVisible('.c-offline'));
+  await mc.setOffline(false); await mp.waitForTimeout(400);
+  ok('and goes away when the signal returns', !(await mp.isVisible('.c-offline')));
+  { const man = await (await fetch(B + '/admin/manifest.webmanifest')).json();
+    ok('the console is installable: a manifest for /admin/ that opens like an app', man.display === 'standalone' && man.scope === '/admin/' && man.start_url === '/admin/' && man.icons.some((i) => i.sizes === '512x512') && /MEDs Staff/.test(man.short_name), man);
+    ok('the console pages link the manifest and set the app look', await mp.evaluate(() => !!document.querySelector('link[rel=manifest][href="/admin/manifest.webmanifest"]') && !!document.querySelector('meta[name=theme-color]') && !!document.querySelector('link[rel=apple-touch-icon]') && /viewport-fit=cover/.test(document.querySelector('meta[name=viewport]').content))); }
   for (const route of ['dashboard', 'cases', 'calendar', 'reports', 'providers', 'settings']) {
     await mp.goto(B + '/admin/#/' + route); await mp.waitForTimeout(700);
     ok(`no sideways scrolling on a phone: ${route}`, await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), await mp.evaluate(() => document.documentElement.scrollWidth));
