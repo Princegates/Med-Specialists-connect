@@ -467,6 +467,10 @@ const COOKIE = '__Host-msc_session';
     const m = await mpg.evaluate(() => { const head = document.querySelector('.site-header').getBoundingClientRect(), f = document.getElementById('request-form').getBoundingClientRect(), tab = document.querySelector('.actionbar, .tabbar, nav.tabs, #tabbar'); const tb = tab ? tab.getBoundingClientRect().top : innerHeight; const sel = document.getElementById('r-service').getBoundingClientRect(); return { headBottom: Math.round(head.bottom), formTop: Math.round(f.top), tabTop: Math.round(tb), selBottom: Math.round(sel.bottom), vh: innerHeight, formH: Math.round(f.height) }; });
     ok('on a phone, tapping "' + tile + '" brings the request form into view just under the header, ready to fill', m.formTop >= m.headBottom - 4 && m.formTop <= m.headBottom + 40 && m.selBottom <= m.tabTop, m);
   }
+  await mpg.goto(B + '/index.html'); await mpg.waitForTimeout(900);
+  await mpg.click('.actionbar a[data-tab=fees]'); await mpg.waitForTimeout(1600);
+  ok('the Services tab on a phone opens "Choose a Healthcare Service", with its heading in the top half of the screen', await mpg.evaluate(() => { const h = document.getElementById('fees-title').getBoundingClientRect(), head = document.querySelector('.site-header').getBoundingClientRect(); return /Choose a Healthcare Service/.test(document.getElementById('fees-title').textContent) && h.top >= head.bottom - 4 && h.top < innerHeight / 2; }));
+  ok('and the Services tab is marked as the current place', (await mpg.getAttribute('.actionbar a[data-tab=fees]', 'aria-current')) === 'page');
   await mob.setOffline(true);
   await mpg.reload().catch(() => {}); await mpg.waitForTimeout(800);
   ok('under the service buttons the home page says: Looking for a healthcare service not listed above? Contact us on 0243 560 080', await mpg.evaluate(() => { const e = document.querySelector('.pick-more'); return !!e && /Looking for a healthcare service not listed above\?/.test(e.innerText) && /Our team is here to help you access the care you need\. Contact us on 0243 560 080 for personalised assistance/.test(e.innerText) && !!e.querySelector('a[href="tel:+233243560080"]'); }));
