@@ -15,7 +15,7 @@ export async function onRequestGet({ request, env }) {
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(404, 'Invoice not found.');
   const row = await env.DB.prepare(
-    'SELECT i.number, i.status, i.currency, i.total, i.lines, i.note, i.created_at, i.paid_at, r.name, r.phone, r.service ' +
+    'SELECT i.number, i.status, i.currency, i.total, i.lines, i.note, i.created_at, i.paid_at, r.name, r.phone, r.service, r.channel ' +
     'FROM invoices i JOIN requests r ON r.id = i.request_id WHERE i.id = ?'
   ).bind(id).first();
   if (!row) return fail(404, 'Invoice not found.');
@@ -30,8 +30,9 @@ export async function onRequestGet({ request, env }) {
       name: await getSetting(env, 'business_name'), phone: await getSetting(env, 'business_phone'),
       email: await getSetting(env, 'business_email'), address: await getSetting(env, 'business_address'), note: await getSetting(env, 'invoice_note')
     },
-    included: detailsFor(row.service),
-    package: packageFor(row.service),
+    // A walk-in clinic invoice lists exactly what was given, so it carries no package note or list of included tests.
+    included: row.channel === 'clinic' ? null : detailsFor(row.service),
+    package: row.channel === 'clinic' ? null : packageFor(row.service),
     payable: f.pricesConfirmed && !!(await getSecret(env, 'paystack_secret_key')) && row.status === 'issued' && row.total > 0,
     testMode: !f.pricesConfirmed
   });

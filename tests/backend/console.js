@@ -912,6 +912,11 @@ const yr = new Date().getUTCFullYear();
     ok('and the total adds up all of it (1,200 + 229.50 + 120 + 70.50 + 40 = 1,660)', r.j.invoice.total === 166000, r.j.invoice); }
   r = await A(COORD2, 'clinic-invoice', { name: 'Bad Qty', phone: '0244555998', lines: [{ kind: 'medication', description: 'Something', qty: 0, unitGhs: 10 }] });
   ok('a line with a quantity of zero is refused (400)', r.status === 400, r.j);
+  r = await A(COORD2, 'clinic-invoice', { service: 'Psychiatrist consult (private or home)', name: 'No Package Note', phone: '0244555911', lines: [{ description: 'Consultation', amountGhs: 300 }] });
+  { const inv = r.j.invoice && (await req('/api/invoice?id=' + r.j.invoice.id)).j;
+    ok('a walk-in invoice never carries the home-visit package note, even for a service that normally does', r.status === 200 && inv.package === null && inv.included === null, inv && { package: inv.package, included: inv.included }); }
+  r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'No Package Note Two', phone: '0244555912', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });
+  ok('and the same for dialysis', r.status === 200 && (await req('/api/invoice?id=' + r.j.invoice.id)).j.package === null);
   ok('the clinic invoice is logged', sql(`SELECT COUNT(*) AS c FROM activity WHERE action = 'invoice' AND detail LIKE 'Clinic invoice%'`)[0].c >= 1);
   r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Yaw Dialysis', phone: '0244555321', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });
   ok('staff can pick which service the clinic visit was for', r.status === 200 && sql(`SELECT service, channel FROM requests WHERE id = '${r.j.caseId}'`)[0].service === 'Dialysis services' && sql(`SELECT channel FROM requests WHERE id = '${r.j.caseId}'`)[0].channel === 'clinic', r.j);
