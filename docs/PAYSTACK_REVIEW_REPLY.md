@@ -38,7 +38,7 @@ We operate in Ghana and are governed by the Data Protection Act, 2012 (Act 843).
 
 **5. KYC and due diligence on the clinics and hospitals we work with**
 Before we refer anyone to a clinic, laboratory or hospital, our network manager checks that the facility holds a valid licence from the Health Facilities Regulatory Agency (HeFRA). We record each licence in our provider register with the issuing body, licence number and expiry date, and mark it verified or not. Our system flags licences that are about to expire, and it will not let staff propose a provider whose licence is missing or expired unless a supervisor overrides it with a recorded reason.
-Our customer pays us the full invoice through Paystack. Our invoice covers the consultant's professional fee together with nursing care and the laboratory technician, and we then pay the consultant. [Confirm this is how it works.]
+Our customer pays us the full invoice through Paystack. Our invoice shows one service charge, which covers the consultant's professional fee and, where necessary, the nurse or laboratory technician who collects blood samples. We then pay the consultant. [Confirm this is how it works.]
 
 **Documents**
 - Privacy notice: https://www.medspecialistconnect.com/privacy

@@ -204,6 +204,7 @@ const COOKIE = '__Host-msc_session';
     ok('and choosing it from the list picks it in the form', (await p.inputValue('#r-service')) === 'Test added service');
     await A(OWNER, 'services/Test%20added%20service/update', { billing: 'fixed', lines: [{ description: 'Test added service', amountGhs: 80 }], active: false });
   }
+  ok('the about section says the invoice shows one service charge, not separate nursing and laboratory lines', await p.evaluate(() => { const d = document.getElementById('home-services').textContent; return /one clear service charge/.test(d) && !/own line/.test(d) && !/Nursing care/.test(d); }));
   ok('the services list has an expandable "about our private and home-based services" section', await p.evaluate(() => { const d = document.getElementById('home-services'); return !!d && !d.open && /registered healthcare professionals/.test(d.innerText + d.textContent) && /charged separately/.test(d.textContent) && !/GH.?\d/.test(d.textContent); }));
   await p.selectOption('#r-service', 'Nephrologist service (private or home)'); await p.waitForTimeout(600);
   ok('choosing a private or home service in the form shows the same explanation', await p.evaluate(() => { const i = document.getElementById('svc-info'); return !i.hidden && !!i.querySelector('details.home-about') && !i.querySelector('[id=home-services]'); }));
