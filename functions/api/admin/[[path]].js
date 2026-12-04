@@ -77,6 +77,7 @@ const ROUTES = [
   ['GET', /^services$/, services.list],
   ['POST', /^services$/, services.create],
   ['POST', /^services\/(.+)\/update$/, (x, m) => services.update(x, decodeURIComponent(m[1]))],
+  ['POST', /^services\/(.+)\/delete$/, (x, m) => services.remove(x, decodeURIComponent(m[1]))],
   ['GET', /^settings$/, settings.get],
   ['POST', /^settings$/, settings.save],
   ['POST', /^settings\/test-email$/, settings.testEmail],

@@ -3,6 +3,15 @@
   var C = window.C, el = C.el;
 
   // ============ Services and prices
+  // Permanent deletion of a service that has never been requested (owner and super administrator only).
+  function confirmDelete(s) {
+    var open = document.querySelector('dialog[open]'); if (open) open.close();
+    C.dialog({ title: 'Delete ' + s.label + '?', submit: 'Delete permanently',
+      intro: 'This cannot be undone. Visitors will no longer see this service on the website. A service that already has cases cannot be deleted; hide it instead by unticking \u201cOffered on the website\u201d.',
+      body: el('p', { class: 'c-note', text: s.label }),
+      onSubmit: function () { return C.api('services/' + encodeURIComponent(s.value) + '/delete', {}).then(function () { C.say('Deleted.'); return C.api('meta').then(function (m) { C.meta = m; C.render(); }); }); } });
+  }
+
   function serviceDialog(s) {
     var isNew = !s; s = s || { billing: 'fixed', lines: [], active: true };
     var f = { value: C.input('text', s.value || '', { required: true, maxlength: 80, disabled: !isNew }), label: C.input('text', s.label || '', { required: true, maxlength: 120 }),
@@ -10,7 +19,7 @@
     var editor = C.lineEditor(s.lines), active = C.check('Offered on the website', s.active);
     var priceBox = el('div', {}, el('p', { class: 'c-hint', text: 'For a fixed fee, list the lines the client will be invoiced for. Show the provider charge and our coordination fee separately.' }), editor);
     function sync() { priceBox.hidden = f.billing.value === 'none'; } f.billing.addEventListener('change', sync); sync();
-    C.dialog({ title: isNew ? 'Add a service' : 'Edit ' + s.label, body: el('div', {}, isNew ? C.field('Short key (as stored with each request)', f.value, 'Letters, numbers, spaces and hyphens. Cannot be changed later.') : null, C.field('Name shown to clients', f.label), C.field('How it is billed', f.billing), priceBox, active.box),
+    C.dialog({ title: isNew ? 'Add a service' : 'Edit ' + s.label, body: el('div', {}, isNew ? C.field('Short key (as stored with each request)', f.value, 'Letters, numbers, spaces and hyphens. Cannot be changed later.') : null, C.field('Name shown to clients', f.label), C.field('How it is billed', f.billing), priceBox, active.box, (!isNew && C.can('services.delete')) ? el('div', { class: 'c-actions left' }, el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Delete this service', on: { click: function () { confirmDelete(s); } } })) : null),
       onSubmit: function () {
         var body = { label: f.label.value, billing: f.billing.value, lines: f.billing.value === 'none' ? [] : editor.read(), active: active.input.checked };
         if (isNew) body.value = f.value.value;

@@ -55,3 +55,16 @@ export async function update(x, value) {
   await audit(x.env, x.staff.email, 'service', value, 'updated', `${billing}, ${active ? 'active' : 'off'}, total ${(total / 100).toFixed(2)}`);
   return json({ ok: true });
 }
+
+// Permanently deletes a service nobody has asked for yet. A service that already has cases stays, because those cases
+// and their invoices refer to it: hide it instead (untick "Offered on the website").
+export async function remove(x, value) {
+  if (!can(x.staff, 'services.delete')) return fail(403, 'Not allowed.');
+  const s = await x.env.DB.prepare('SELECT value, label FROM services WHERE value = ?').bind(value).first();
+  if (!s) return fail(404, 'Service not found.');
+  const used = (await x.env.DB.prepare('SELECT COUNT(*) AS n FROM requests WHERE service = ?').bind(value).first()).n;
+  if (used > 0) return fail(409, `${used} case${used === 1 ? '' : 's'} already use this service, so it cannot be deleted. Hide it instead: untick "Offered on the website".`);
+  await x.env.DB.prepare('DELETE FROM services WHERE value = ?').bind(value).run();
+  await audit(x.env, x.staff.email, 'service', value, 'deleted', `Deleted "${s.label}"`);
+  return json({ ok: true });
+}

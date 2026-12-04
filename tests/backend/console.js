@@ -855,6 +855,25 @@ const yr = new Date().getUTCFullYear();
     ok('turning alerts on and off is logged', sql("SELECT COUNT(*) AS c FROM activity WHERE action IN ('alerts_on','alerts_off')")[0].c >= 4);
   }
 
+  console.log('Deleting a service');
+  r = await A(OWNER, 'services', { value: 'Delete Me', label: 'Delete Me', billing: 'quote', lines: [] });
+  ok('a service can be created to delete', r.status === 200, r);
+  r = await A(COORD2, 'services/Delete%20Me/delete', {});
+  ok('a coordinator cannot delete a service (403)', r.status === 403, r.status);
+  r = await A(FIN, 'services/Delete%20Me/delete', {});
+  ok('a finance officer, who can edit prices, cannot delete one either (403)', r.status === 403, r.status);
+  r = await A(OWNER, 'services/Nope/delete', {});
+  ok('deleting a service that does not exist says so (404)', r.status === 404, r.status);
+  r = await A(OWNER, 'services/Dental%20check/delete', {});
+  ok('a service that already has cases cannot be deleted, and the message says to hide it instead (409)', r.status === 409 && /Hide it instead/.test(r.j.error), r.j);
+  ok('and it is still there', (await A(OWNER, 'services')).j.services.some((x) => x.value === 'Dental check'));
+  r = await A(OWNER, 'services/Delete%20Me/delete', {});
+  ok('the owner can delete a service nobody has asked for', r.status === 200, r);
+  ok('it is gone from the console and from the website', !(await A(OWNER, 'services')).j.services.some((x) => x.value === 'Delete Me') && !(await req('/api/services')).j.services.some((x) => x.value === 'Delete Me'));
+  r = await req('/api/request', { method: 'POST', body: mk({ service: 'Delete Me' }) });
+  ok('a request for a deleted service is refused (400)', r.status === 400, r.status);
+  ok('the deletion is logged', sql("SELECT COUNT(*) AS c FROM activity WHERE entity = 'service' AND action = 'deleted'")[0].c === 1);
+
   console.log('Protecting health information (HIPAA-style safeguards)');
   r = await A(OWNER, 'settings', { values: { email_include_details: 'true' } });
   await resetMails();
