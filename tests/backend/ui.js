@@ -199,6 +199,16 @@ const COOKIE = '__Host-msc_session';
   ok('the On-call dialysis button at the top dials the clinic directly', await p.evaluate(() => { const a = [...document.querySelectorAll('.pick a')].find((x) => /On-call dialysis/.test(x.textContent)); return !!a && a.getAttribute('href') === 'tel:+233243560080' && !a.hasAttribute('data-service'); }));
   ok('the request form shows its three steps', await p.evaluate(() => document.querySelectorAll('.wiz-stops li').length === 3 && document.querySelector('#request-form').getAttribute('data-at') === '0'));
   {
+    const phys = (await A(OWNER, 'services')).j.services.find((x) => x.value === 'Physician specialist (private or home)');
+    const lines = phys.lines.map((l) => ({ description: l.description, amountGhs: l.amount / 100 }));
+    await A(OWNER, 'services/Physician%20specialist%20(private%20or%20home)/update', { billing: phys.billing, lines, active: false });
+    await p.reload(); await p.waitForTimeout(1500);
+    ok('a service hidden in the console disappears from the request form and from the service list', await p.evaluate(() => ![...document.querySelector('#r-service').options].some((o) => o.value === 'Physician specialist (private or home)') && !document.querySelector('#fees a[data-service="Physician specialist (private or home)"]') && !!document.querySelector('#fees a[data-service="GP consult (home)"]')));
+    await A(OWNER, 'services/Physician%20specialist%20(private%20or%20home)/update', { billing: phys.billing, lines, active: true });
+    await p.reload(); await p.waitForTimeout(1500);
+    ok('and comes back when it is switched on again', await p.evaluate(() => [...document.querySelector('#r-service').options].some((o) => o.value === 'Physician specialist (private or home)') && !!document.querySelector('#fees a[data-service="Physician specialist (private or home)"]')));
+  }
+  {
     const made = await A(OWNER, 'services', { value: 'Test added service', label: 'Test added service', billing: 'fixed', lines: [{ description: 'Test added service', amountGhs: 80 }] });
     await p.reload(); await p.waitForTimeout(1200);
     ok('a service added in the console appears in the request form and in the service list without editing the site', made.status === 200 && await p.evaluate(() => [...document.querySelector('#r-service').options].some((o) => o.value === 'Test added service') && !!document.querySelector('#fees a[data-service="Test added service"]') && /More services/.test(document.querySelector('#fees').innerText)), made.status);

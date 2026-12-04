@@ -445,6 +445,25 @@
     }
     document.querySelectorAll('[data-service]').forEach(bindPick);
 
+    // A service that was deleted or hidden in the staff console disappears from the page too: from the request form's
+    // list, from the "Choose a healthcare service" lists, and the big buttons fall back to the full list.
+    loadServices().then(function (map) {
+      if (!Object.keys(map).length) return; // could not load the list: leave the page as it is
+      [].slice.call(rform.elements.service.options).forEach(function (o) { if (o.value && !map[o.value]) o.remove(); });
+      [].slice.call(rform.elements.service.querySelectorAll('optgroup')).forEach(function (g) { if (!g.querySelector('option')) g.remove(); });
+      document.querySelectorAll('[data-service]').forEach(function (a) {
+        var v = a.getAttribute('data-service'); if (!v || map[v]) return;
+        var row = a.closest('tr');
+        if (row) row.remove(); else { a.setAttribute('href', '#fees'); a.removeAttribute('data-service'); }
+      });
+      document.querySelectorAll('#fees h3.price-group').forEach(function (h) {
+        var n = h.nextElementSibling, run = [h];
+        while (n && !n.classList.contains('table-wrap') && n.tagName !== 'H3') { run.push(n); n = n.nextElementSibling; }
+        if (n && n.classList.contains('table-wrap') && !n.querySelector('tbody tr')) { run.push(n); run.forEach(function (e) { e.remove(); }); }
+      });
+      if (rform.elements.service.value && !map[rform.elements.service.value]) { rform.elements.service.value = ''; }
+    });
+
     // A service added in the staff console (Services and prices) appears here without anyone editing the page:
     // in the request form's list and at the end of the "Choose a service" list.
     loadServices().then(function (map) {
