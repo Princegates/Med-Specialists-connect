@@ -17,6 +17,7 @@ import * as audit from '../../_lib/admin/audit.js';
 import * as insight from '../../_lib/admin/insight.js';
 import * as tasks from '../../_lib/admin/tasks.js';
 import * as push from '../../_lib/admin/push.js';
+import * as clinic from '../../_lib/admin/clinic.js';
 import { TASK_TYPES } from '../../_lib/admin/tasks.js';
 import { CASE_STATUSES, APPT_STATUSES } from '../../_lib/admin/cases.js';
 import { PROVIDER_TYPES, PROVIDER_STATUSES, CREDENTIAL_TYPES, SERVICE_MODES } from '../../_lib/admin/providers.js';
@@ -46,6 +47,7 @@ const ROUTES = [
   ['POST', /^credentials\/([\w-]+)$/, (x, m) => providers.reviewCredential(x, m[1])],
   ['GET', /^audit\/verify$/, audit.verify],
   ['GET', /^audit\/export$/, audit.exportCsv],
+  ['POST', /^clinic-invoice$/, clinic.create],
   ['GET', /^push\/key$/, push.key],
   ['POST', /^push\/subscribe$/, push.subscribe],
   ['POST', /^push\/unsubscribe$/, push.unsubscribe],

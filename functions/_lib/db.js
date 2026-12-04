@@ -44,7 +44,8 @@ export async function markInvoicePaid(db, invoice, channel, ref, by) {
     db.prepare("UPDATE invoices SET status = 'paid', paid_at = ?, pay_channel = ?, pay_ref = ? WHERE id = ? AND status = 'issued'").bind(at, channel || null, ref || null, invoice.id),
     db.prepare('INSERT INTO payments (id, invoice_id, amount, currency, channel, reference, source, received_at, recorded_by) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() > 0')
       .bind(crypto.randomUUID(), invoice.id, invoice.total, CURRENCY, channel || null, ref || null, channel === 'manual' ? 'manual' : 'paystack', at, by || null),
-    db.prepare("UPDATE requests SET status = 'in_progress', next_action = 'Payment received: arrange the service', next_action_due = ? WHERE id = ? AND status = 'awaiting_payment' AND changes() > 0").bind(at, invoice.request_id)
+    // A walk-in clinic invoice is for care already given, so once paid the case is finished. Any other case moves on to arranging the service.
+    db.prepare("UPDATE requests SET status = CASE WHEN channel = 'clinic' THEN 'completed' ELSE 'in_progress' END, next_action = CASE WHEN channel = 'clinic' THEN NULL ELSE 'Payment received: arrange the service' END, next_action_due = CASE WHEN channel = 'clinic' THEN NULL ELSE ? END WHERE id = ? AND status = 'awaiting_payment' AND changes() > 0").bind(at, invoice.request_id)
   ]);
   return !!(res[0].meta && res[0].meta.changes > 0);
 }

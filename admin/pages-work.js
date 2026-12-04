@@ -421,6 +421,31 @@
     load(); return v;
   });
 
+  // ============ Clinic invoice: a walk-in patient (dialysis). Staff list what was given, then send the payment link.
+  function clinicInvoiceDialog(after) {
+    var f = { name: C.input('text', '', { required: true, maxlength: 100, autocomplete: 'off' }), phone: C.input('tel', '', { required: true, maxlength: 30, inputmode: 'tel', autocomplete: 'off', placeholder: 'The Mobile Money number, for example 0244123456' }), email: C.input('email', '', { maxlength: 120, autocomplete: 'off' }), note: C.input('text', '', { maxlength: 500 }) };
+    var editor = C.lineEditor([{ description: 'Dialysis session', amount: 0 }]);
+    C.dialog({ title: 'Clinic invoice (walk-in dialysis)', submit: 'Create invoice',
+      intro: 'For a patient who came to the clinic. List what was given and what it cost (the session, medication, supplies and so on). The invoice is made at once and you send the patient the payment link.',
+      body: el('div', {}, C.field('Patient name', f.name), C.field('Mobile Money number (the payment link goes here)', f.phone), C.field('Email (optional, we also email the invoice)', f.email), el('p', { class: 'c-hint', text: 'What was given. Add a line for each item.' }), editor, C.field('Note on the invoice (optional)', f.note)),
+      onSubmit: function () {
+        return C.api('clinic-invoice', { name: f.name.value, phone: f.phone.value, email: f.email.value, lines: editor.read(), note: f.note.value }).then(function (r) {
+          var msg = 'Hello ' + f.name.value + ', thank you for visiting MEDs Specialists Connect. Your invoice ' + r.invoice.number + ' (' + C.money(r.invoice.total) + ') is ready. Pay securely by Mobile Money, card or bank transfer here: ' + r.invoice.payUrl;
+          var phone = f.phone.value;
+          setTimeout(function () {
+            C.dialog({ title: 'Invoice ' + r.invoice.number + ' is ready', submit: 'Done',
+              intro: C.money(r.invoice.total) + ' for ' + f.name.value + '.' + (r.emailed ? ' It was also emailed.' : '') + ' Send the payment link to the patient:',
+              body: el('div', { class: 'c-actions left' },
+                el('a', { class: 'btn btn-small', href: C.waLink(phone, msg), target: '_blank', rel: 'noopener', text: 'Send by WhatsApp' }),
+                el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Copy payment link', on: { click: function () { (navigator.clipboard ? navigator.clipboard.writeText(r.invoice.payUrl) : Promise.reject()).then(function () { C.say('Link copied.'); }, function () { C.say('Could not copy. Open the invoice and copy the address.', true); }); } } }),
+                el('a', { class: 'btn btn-ghost btn-small', href: r.invoice.url, target: '_blank', rel: 'noopener', text: 'Open the invoice' })),
+              onSubmit: function () { return Promise.resolve(); } });
+          }, 200);
+          after();
+        });
+      } });
+  }
+
   // ============ Invoices and payments
   C.route('invoices', 'Invoices', 'billing.view', function () {
     var q = { status: '', q: '' }, inv = el('div'), pay = el('div');
@@ -448,7 +473,7 @@
     }
     var status = C.select([['', 'All'], ['issued', 'Payment due'], ['paid', 'Paid'], ['void', 'Void']], '', { on: { change: function () { q.status = this.value; load(); } } });
     var search = C.input('search', '', { placeholder: 'Number, name or phone', on: { input: function () { clearTimeout(search.t); var s = this; search.t = setTimeout(function () { q.q = s.value; load(); }, 300); } } });
-    var v = el('div', {}, C.h('Invoices and payments', 1), el('div', { class: 'c-filters' }, C.field('Status', status), C.field('Search', search)), inv, C.section('Payments received', pay));
+    var v = el('div', {}, C.h('Invoices and payments', 1), C.can('billing.create') ? el('div', { class: 'c-actions left' }, el('button', { class: 'btn btn-small', type: 'button', text: 'New clinic invoice (walk-in dialysis)', on: { click: function () { clinicInvoiceDialog(load); } } })) : null, el('div', { class: 'c-filters' }, C.field('Status', status), C.field('Search', search)), inv, C.section('Payments received', pay));
     load(); return v;
   });
 
