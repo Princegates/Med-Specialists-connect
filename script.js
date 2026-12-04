@@ -469,7 +469,7 @@
       document.querySelectorAll('[data-service]').forEach(function (a) {
         var v = a.getAttribute('data-service'); if (!v || map[v]) return;
         var row = a.closest('tr');
-        if (row) row.remove(); else { a.setAttribute('href', '#fees'); a.removeAttribute('data-service'); }
+        if (row) row.remove(); else { a.setAttribute('href', '#request'); a.setAttribute('data-service', ''); } // a big button for a removed service opens the form with the list ready
       });
       document.querySelectorAll('#fees h3.price-group').forEach(function (h) {
         var n = h.nextElementSibling, run = [h];

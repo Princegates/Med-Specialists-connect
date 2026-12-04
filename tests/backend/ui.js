@@ -211,6 +211,14 @@ const COOKIE = '__Host-msc_session';
     await A(OWNER, 'services/Physician%20specialist%20(private%20or%20home)/update', { billing: phys.billing, lines, active: true });
     await p.reload(); await p.waitForTimeout(1500);
     ok('and comes back when it is switched on again', await p.evaluate(() => [...document.querySelector('#r-service').options].some((o) => o.value === 'Physician specialist (private or home)') && !!document.querySelector('#fees a[data-service="Physician specialist (private or home)"]')));
+    const gp = (await A(OWNER, 'services')).j.services.find((x) => x.value === 'GP consult (home)');
+    const gpLines = gp.lines.map((l) => ({ description: l.description, amountGhs: l.amount / 100 }));
+    await A(OWNER, 'services/GP%20consult%20(home)/update', { billing: gp.billing, lines: gpLines, active: false });
+    await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.waitForTimeout(1500);
+    ok('with GP consult removed, the "A doctor at home" button opens the request form with the list ready, instead of a dead end', await p.evaluate(() => { const a = [...document.querySelectorAll('.pick a')].find((x) => /A doctor at home/.test(x.textContent)); return !!a && a.getAttribute('href') === '#request' && a.getAttribute('data-service') === ''; }));
+    await p.click('.pick a:has-text("A doctor at home")'); await p.waitForTimeout(1300);
+    ok('and tapping it brings the form into view', await p.evaluate(() => { const r = document.getElementById('request-form').getBoundingClientRect(); return document.activeElement.id === 'r-service' && r.top >= 0 && r.top < innerHeight / 2; }));
+    await A(OWNER, 'services/GP%20consult%20(home)/update', { billing: gp.billing, lines: gpLines, active: true });
   }
   {
     const made = await A(OWNER, 'services', { value: 'Test added service', label: 'Test added service', billing: 'fixed', lines: [{ description: 'Test added service', amountGhs: 80 }] });
