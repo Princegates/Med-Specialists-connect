@@ -32,7 +32,7 @@
   <link rel="preload" href="assets/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/photos/hero-nurse-patient.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="package-details.css?v=9">
-  <link rel="stylesheet" href="site.css?v=24">
+  <link rel="stylesheet" href="site.css?v=25">
   <script src="/assets/boot.js"></script>
 </head>
 <body class="site home">
@@ -374,48 +374,6 @@
       </div>
     </section>
 
-    <!-- DOCTOR REFERRALS -->
-    <section class="section tint for-doctors" id="refer">
-      <div class="wrap two-col">
-        <div>
-          <p class="line-tag">For doctors and specialists</p>
-          <h2>Refer a patient to us.</h2>
-          <p class="sub">Send us the referral and we take over the scheduling and coordination, and help find an appropriate private specialist or service for your patient.</p>
-          <p class="note">Please do not put patient names, records or other identifying details in this form. We will collect what we need directly from the patient by phone.</p>
-        </div>
-        <form class="form" id="referral-form" data-subject="Doctor referral" data-hint="Your referral goes straight to our team and we will contact you." data-success="Thank you. We have your referral and will be in touch soon." action="mailto:info@medspecialistconnect.com" method="post">
-          <h3>Referral details</h3>
-          <div class="row-2">
-            <div>
-              <label for="f-name">Your name</label>
-              <input id="f-name" name="name" type="text" autocomplete="name" required>
-            </div>
-            <div>
-              <label for="f-phone">Your phone number</label>
-              <input id="f-phone" name="phone" type="tel" autocomplete="tel" required>
-            </div>
-          </div>
-          <label for="f-org">Practice or facility <span class="opt">(optional)</span></label>
-          <input id="f-org" name="organisation" type="text" autocomplete="organization">
-          <label for="f-spec">Specialty or service needed</label>
-          <input id="f-spec" name="specialty" type="text" placeholder="For example: cardiology, or dialysis" required>
-          <label for="f-urgency">How urgent is it?</label>
-          <select id="f-urgency" name="urgency">
-            <option>Routine</option>
-            <option>Soon (a few days)</option>
-            <option>Urgent (ASAP)</option>
-          </select>
-          <label for="f-msg">Brief note <span class="opt">(optional)</span></label>
-          <textarea id="f-msg" name="message" rows="3"></textarea>
-          <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <label class="consent"><input type="checkbox" name="consent" required><span>I confirm that the patient knows about this referral and agrees to be contacted, and I agree to the <a href="privacy" target="_blank" rel="noopener">Privacy Policy<span class="sr"> (opens in a new tab)</span></a>.</span></label>
-          <button class="btn" type="submit">Send referral</button>
-          <p class="form-status" role="status" aria-live="polite"></p>
-          <p class="hint">This opens your email app with the referral ready to send.</p>
-        </form>
-      </div>
-    </section>
-
     <!-- INSTITUTIONS -->
     <section class="section board-section for-hospitals" id="institutions">
       <div class="wrap">
@@ -671,7 +629,6 @@
           <li><a href="#patients">Our services</a></li>
           <li><a href="/supplies">Medical supplies</a></li>
           <li><a href="#request">Request healthcare assistance</a></li>
-          <li><a href="#refer">For doctors</a></li>
           <li><a href="#institutions">For hospitals</a></li>
           <li><a href="#faq">Questions</a></li>
           <li><a href="#contact">Contact us</a></li>
@@ -740,7 +697,6 @@
       <li><a href="#founder">Founder&rsquo;s message</a></li>
       <li><a href="#vision">Our vision and mission</a></li>
       <li><a href="/network">Our healthcare network</a></li>
-      <li><a href="#refer">For doctors</a></li>
       <li><a href="#institutions">For hospitals</a></li>
       <li><a href="#dialysis">Dialysis</a></li>
       <li><a href="#fees">All services</a></li>

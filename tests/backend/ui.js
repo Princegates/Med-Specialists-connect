@@ -197,6 +197,7 @@ const COOKIE = '__Host-msc_session';
   ok('no "Illustrative image" label is stamped on the photos', !(await p.evaluate(() => document.body.innerText)).includes('Illustrative image') && (await p.locator('.photo-caption').count()) === 0);
   ok('the request section no longer has the pink reassurance text or the yellow 112 box above the form', !(await p.evaluate(() => document.body.innerText)).includes('You see the price before you pay') && (await p.locator('.reassure, .note-112').count()) === 0);
   ok('the On-call dialysis button at the top dials the clinic directly', await p.evaluate(() => { const a = [...document.querySelectorAll('.pick a')].find((x) => /On-call dialysis/.test(x.textContent)); return !!a && a.getAttribute('href') === 'tel:+233243560080' && !a.hasAttribute('data-service'); }));
+  ok('the doctor referral section is gone: no "Refer a patient to us", no referral form, and no "For doctors" links on any page', await (async () => { const here = await p.evaluate(() => document.body.innerText + document.documentElement.innerHTML); const has = await p.evaluate(() => !!document.getElementById('refer') || !!document.getElementById('referral-form') || [...document.querySelectorAll('a')].some((a) => /#refer/.test(a.getAttribute('href') || '') || /^For doctors$/.test(a.textContent.trim()))); const pages = []; for (const pg of ['/network', '/supplies']) { await p.goto(B + pg); pages.push(await p.evaluate(() => [...document.querySelectorAll('a')].some((a) => /#refer/.test(a.getAttribute('href') || '') || /^For doctors$/.test(a.textContent.trim())))); } await p.goto(B + '/index.html'); await p.waitForTimeout(400); return !has && pages.every((x) => !x) && !/Refer a patient to us/.test(here); })());
   ok('the request form shows its three steps', await p.evaluate(() => document.querySelectorAll('.wiz-stops li').length === 3 && document.querySelector('#request-form').getAttribute('data-at') === '0'));
   {
     const phys = (await A(OWNER, 'services')).j.services.find((x) => x.value === 'Physician specialist (private or home)');
@@ -425,7 +426,7 @@ const COOKIE = '__Host-msc_session';
   ok('on a phone there is an app-style bottom bar: Home, Services, Request, Call, More', await mpg.isVisible('.actionbar') && (await mpg.locator('.actionbar > *').count()) === 5 && /Home[\s\S]*Services[\s\S]*Request[\s\S]*Call[\s\S]*More/.test(await mpg.innerText('.actionbar')));
   ok('the old menu button is gone on a phone', !(await mpg.isVisible('.nav-toggle')));
   await mpg.click('#more-btn'); await mpg.waitForSelector('#more[open]'); await mpg.waitForTimeout(500);
-  ok('More opens a sheet with the rest of the pages, WhatsApp and display options', /For doctors/.test(await mpg.innerText('#more')) && /WhatsApp/.test(await mpg.innerText('#more')) && /Display and reading options/.test(await mpg.innerText('#more')));
+  ok('More opens a sheet with the rest of the pages, WhatsApp and display options', !/For doctors/.test(await mpg.innerText('#more')) && /WhatsApp/.test(await mpg.innerText('#more')) && /Display and reading options/.test(await mpg.innerText('#more')));
   await axe(mpg, 'More sheet');
   await mpg.screenshot({ path: S + 'ui-site-sheet.png' });
   await mpg.click('#more a[href="#fees"]'); await mpg.waitForTimeout(2200);
