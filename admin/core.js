@@ -76,6 +76,9 @@
       e.preventDefault(); err.hidden = true; ok.disabled = true;
       Promise.resolve(o.onSubmit()).then(function () { dlg.close(); }).catch(function (x) { err.textContent = x.message || 'Something went wrong.'; err.hidden = false; }).then(function () { ok.disabled = false; });
     });
+    // A message from an earlier try should not stay once the person starts fixing the form.
+    dlg.addEventListener('input', function () { err.hidden = true; });
+    dlg.addEventListener('change', function () { err.hidden = true; });
     dlg.addEventListener('close', function () { dlg.remove(); });
     dlg.append(form); document.body.append(dlg); dlg.showModal();
     var first = dlg.querySelector('input,select,textarea'); if (first) first.focus();
