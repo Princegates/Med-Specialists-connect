@@ -435,15 +435,30 @@
 
     // The big buttons at the top of the page pick the service, then take the person to the urgency question.
     var pickStatus = document.createElement('p'); pickStatus.className = 'sr'; pickStatus.setAttribute('role', 'status'); document.body.append(pickStatus);
+    // Bring the whole request form into view, just under the page header, so a visitor on a phone sees the
+    // form itself (not the heading above it) and can start filling it in straight away.
+    function goToForm(focusEl) {
+      var reduce = document.documentElement.getAttribute('data-motion') === 'reduced' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      var head = document.querySelector('.site-header'), off = head ? head.getBoundingClientRect().height : 72;
+      var y = rform.getBoundingClientRect().top + window.pageYOffset - off - 10;
+      window.scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
+      try { history.replaceState(null, '', '#request'); } catch (e) {}
+      setTimeout(function () { if (focusEl) focusEl.focus({ preventScroll: true }); }, reduce ? 50 : 500);
+    }
     function bindPick(a) {
-      a.addEventListener('click', function () {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
         var v = a.getAttribute('data-service'), sel = rform.elements.service;
         if (v) { sel.value = v; clearError(sel); save(); showInfo(); pickStatus.textContent = 'Selected: ' + a.textContent.trim() + '. Check how urgent it is, then choose Next.'; }
         show(0, 'back', false);
-        setTimeout(function () { (v ? rform.elements.urgency : sel).focus({ preventScroll: true }); }, 450);
+        goToForm(v ? rform.elements.urgency : sel);
       });
     }
     document.querySelectorAll('[data-service]').forEach(bindPick);
+    // Every other "request" link and button goes to the form too.
+    document.querySelectorAll('a[href="#request"]:not([data-service])').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); goToForm(rform.elements.service); });
+    });
 
     // A service that was deleted or hidden in the staff console disappears from the page too: from the request form's
     // list, from the "Choose a healthcare service" lists, and the big buttons fall back to the full list.
@@ -463,6 +478,9 @@
       });
       if (rform.elements.service.value && !map[rform.elements.service.value]) { rform.elements.service.value = ''; }
     });
+
+    // Arriving from another page with /#request: land on the form, not above it.
+    if (location.hash === '#request') window.addEventListener('load', function () { setTimeout(function () { goToForm(null); }, 200); });
 
     // A service added in the staff console (Services and prices) appears here without anyone editing the page:
     // in the request form's list and at the end of the "Choose a service" list.
