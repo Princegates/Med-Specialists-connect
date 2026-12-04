@@ -874,7 +874,7 @@ const yr = new Date().getUTCFullYear();
   ok('a request for a deleted service is refused (400)', r.status === 400, r.status);
   ok('the deletion is logged', sql("SELECT COUNT(*) AS c FROM activity WHERE entity = 'service' AND action = 'deleted'")[0].c === 1);
 
-  console.log('Clinic invoice for a walk-in dialysis patient');
+  console.log('Clinic invoice for a walk-in patient');
   r = await A(NET, 'clinic-invoice', { name: 'Walk In', phone: '0244555000', lines: [{ description: 'Dialysis session', amountGhs: 500 }] });
   ok('a network manager cannot make clinic invoices (403)', r.status === 403, r.status);
   r = await A(COORD2, 'clinic-invoice', { name: 'Walk In', phone: '0244555000', lines: [] });
@@ -890,17 +890,35 @@ const yr = new Date().getUTCFullYear();
   r = await req('/api/invoice?id=' + clinic.invoice.id);
   ok('the invoice shows exactly the lines typed in, and the patient can pay it', r.status === 200 && r.j.invoice.lines.length === 3 && r.j.invoice.lines[1].description === 'Medication: erythropoietin' && r.j.invoice.lines[1].amount === 23050 && r.j.invoice.total === 178000 && r.j.invoice.note === 'Thank you for visiting' && r.j.package === null && r.j.invoice.billTo === 'Kofi Clinic', r.j.invoice);
   { const row = sql(`SELECT r.channel, r.status, r.service, r.name, c.name AS cname FROM requests r JOIN clients c ON c.id = r.client_id WHERE r.id = '${clinic.caseId}'`)[0];
-    ok('a case is recorded as a clinic visit, waiting for payment, with the patient as a client', row.channel === 'clinic' && row.status === 'awaiting_payment' && row.service === 'Clinic dialysis (walk-in)' && row.cname === 'Kofi Clinic', row); }
+    ok('a case is recorded as a clinic visit, waiting for payment, with the patient as a client', row.channel === 'clinic' && row.status === 'awaiting_payment' && row.service === 'Clinic visit (walk-in)' && row.cname === 'Kofi Clinic', row); }
   const clinicMail = await waitMail((m) => m.provider === 'resend' && /Your invoice/.test(m.body.subject) && (m.body.to || []).includes('kofi.clinic@example.com'));
   ok('when an email is given the invoice is emailed too', !!clinicMail && clinicMail.body.text.includes(clinic.invoice.number), clinicMail && clinicMail.body.subject);
-  ok('the clinic service is not offered on the public website', !(await req('/api/services')).j.services.some((x) => /Clinic dialysis/.test(x.value)));
-  r = await req('/api/request', { method: 'POST', body: mk({ service: 'Clinic dialysis (walk-in)' }) });
+  ok('the clinic service is not offered on the public website', !(await req('/api/services')).j.services.some((x) => /^Clinic /.test(x.value)));
+  r = await req('/api/request', { method: 'POST', body: mk({ service: 'Clinic visit (walk-in)' }) });
   ok('and nobody can request it from the website (400)', r.status === 400, r.status);
   r = await A(OWNER, `invoices/${clinic.invoice.id}/status`, { status: 'paid', reference: 'MoMo 0244555123' });
   ok('when the patient pays, the invoice is marked paid', r.status === 200, r);
   { const cs = (await A(OWNER, `cases/${clinic.caseId}`)).j.case;
     ok('and the clinic case is finished, not sent on to "arrange the service"', cs.status === 'completed' && !cs.next_action, { status: cs.status, next: cs.next_action }); }
+  r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Full Costs', phone: '0244555999', lines: [
+    { kind: 'service', description: 'Dialysis session', qty: 1, unitGhs: 1200 },
+    { kind: 'medication', description: 'Erythropoietin 4000IU', qty: 3, unitGhs: 76.5 },
+    { kind: 'equipment', description: 'Dialyser', qty: 1, unitGhs: 120 },
+    { kind: 'consumables', description: 'Needles and tubing set', qty: 2, unitGhs: 35.25 },
+    { kind: 'lab', description: 'Potassium', qty: 1, unitGhs: 40 },
+    { kind: 'medication', description: '', qty: 1, unitGhs: 0 }] });
+  { const ln = r.j.invoice && (await req('/api/invoice?id=' + r.j.invoice.id)).j.invoice.lines;
+    ok('every cost is on the invoice as its own line: the service, medication, equipment, supplies and tests, with quantities', r.status === 200 && ln.length === 5 && ln[0].description === 'Dialysis session' && ln[1].description === 'Medication: Erythropoietin 4000IU \u00d7 3' && ln[1].amount === 22950 && ln[2].description === 'Equipment: Dialyser' && ln[3].description === 'Consumables: Needles and tubing set \u00d7 2' && ln[3].amount === 7050 && ln[4].description === 'Laboratory: Potassium', ln); 
+    ok('and the total adds up all of it (1,200 + 229.50 + 120 + 70.50 + 40 = 1,660)', r.j.invoice.total === 166000, r.j.invoice); }
+  r = await A(COORD2, 'clinic-invoice', { name: 'Bad Qty', phone: '0244555998', lines: [{ kind: 'medication', description: 'Something', qty: 0, unitGhs: 10 }] });
+  ok('a line with a quantity of zero is refused (400)', r.status === 400, r.j);
   ok('the clinic invoice is logged', sql(`SELECT COUNT(*) AS c FROM activity WHERE action = 'invoice' AND detail LIKE 'Clinic invoice%'`)[0].c >= 1);
+  r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Yaw Dialysis', phone: '0244555321', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });
+  ok('staff can pick which service the clinic visit was for', r.status === 200 && sql(`SELECT service, channel FROM requests WHERE id = '${r.j.caseId}'`)[0].service === 'Dialysis services' && sql(`SELECT channel FROM requests WHERE id = '${r.j.caseId}'`)[0].channel === 'clinic', r.j);
+  r = await A(COORD2, 'clinic-invoice', { service: 'Dental check', name: 'Efua Dental', phone: '0244555322', lines: [{ description: 'Check-up and cleaning', amountGhs: 150 }] });
+  ok('and it works for any service, not only dialysis', r.status === 200 && sql(`SELECT service FROM requests WHERE id = '${r.j.caseId}'`)[0].service === 'Dental check', r.j);
+  r = await A(COORD2, 'clinic-invoice', { service: 'Not a service', name: 'X Y', phone: '0244555323', lines: [{ description: 'Something', amountGhs: 10 }] });
+  ok('a service that does not exist is refused (400)', r.status === 400, r.j);
 
   console.log('Protecting health information (HIPAA-style safeguards)');
   r = await A(OWNER, 'settings', { values: { email_include_details: 'true' } });

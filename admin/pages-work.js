@@ -421,15 +421,37 @@
     load(); return v;
   });
 
-  // ============ Clinic invoice: a walk-in patient (dialysis). Staff list what was given, then send the payment link.
+  // ============ Clinic invoice: a walk-in patient. Staff list every cost of the visit, then send the payment link.
+  var CLINIC_KINDS = [['service', 'Service or procedure'], ['medication', 'Medication'], ['equipment', 'Equipment'], ['consumables', 'Consumables and supplies'], ['lab', 'Laboratory test'], ['other', 'Other']];
+  function clinicLines() {
+    var box = el('div', { class: 'c-lines clinic-lines' }), total = el('p', { class: 'c-total' });
+    function sum() { var t = 0; box.querySelectorAll('.clinic-line').forEach(function (r) { var i = r.querySelectorAll('input'); var q = parseFloat(i[1].value), u = parseFloat(i[2].value); if (q > 0 && u > 0) { var amt = Math.round(q * u * 100); t += amt; r.querySelector('output').textContent = C.money(amt); } else r.querySelector('output').textContent = ''; }); total.textContent = 'Total ' + C.money(t); }
+    function add(kind, item) {
+      var row = el('div', { class: 'clinic-line' },
+        C.select(CLINIC_KINDS, kind || 'service', { 'aria-label': 'Type of cost' }),
+        el('input', { type: 'text', 'aria-label': 'Item', maxlength: 100, placeholder: 'Item, for example Dialysis session', value: item || '' }),
+        el('input', { type: 'number', 'aria-label': 'Quantity', min: '0', step: '0.01', value: '1', inputmode: 'decimal', on: { input: sum } }),
+        el('input', { type: 'number', 'aria-label': 'Price each in cedis', min: '0', step: '0.01', placeholder: '0.00', inputmode: 'decimal', on: { input: sum } }),
+        el('output', { 'aria-label': 'Line total' }),
+        el('button', { type: 'button', class: 'c-x', 'aria-label': 'Remove line', text: '×', on: { click: function () { row.remove(); sum(); } } }));
+      box.append(row); sum(); return row;
+    }
+    add('service'); add('medication'); add('equipment');
+    var adders = el('div', { class: 'c-actions left' }, CLINIC_KINDS.map(function (k) { return el('button', { type: 'button', class: 'btn btn-ghost btn-small', text: '+ ' + k[1], on: { click: function () { add(k[0]).querySelector('input').focus(); } } }); }));
+    var wrap = el('div', {}, box, adders, total);
+    wrap.read = function () { return [].map.call(box.querySelectorAll('.clinic-line'), function (r) { var i = r.querySelectorAll('input'); return { kind: r.querySelector('select').value, description: i[0].value.trim(), qty: i[1].value === '' ? 1 : parseFloat(i[1].value), unitGhs: i[2].value === '' ? 0 : parseFloat(i[2].value) }; }).filter(function (l) { return l.description || l.unitGhs; }); };
+    return wrap;
+  }
   function clinicInvoiceDialog(after) {
     var f = { name: C.input('text', '', { required: true, maxlength: 100, autocomplete: 'off' }), phone: C.input('tel', '', { required: true, maxlength: 30, inputmode: 'tel', autocomplete: 'off', placeholder: 'The Mobile Money number, for example 0244123456' }), email: C.input('email', '', { maxlength: 120, autocomplete: 'off' }), note: C.input('text', '', { maxlength: 500 }) };
-    var editor = C.lineEditor([{ description: 'Dialysis session', amount: 0 }]);
-    C.dialog({ title: 'Clinic invoice (walk-in dialysis)', submit: 'Create invoice',
-      intro: 'For a patient who came to the clinic. List what was given and what it cost (the session, medication, supplies and so on). The invoice is made at once and you send the patient the payment link.',
-      body: el('div', {}, C.field('Patient name', f.name), C.field('Mobile Money number (the payment link goes here)', f.phone), C.field('Email (optional, we also email the invoice)', f.email), el('p', { class: 'c-hint', text: 'What was given. Add a line for each item.' }), editor, C.field('Note on the invoice (optional)', f.note)),
+    var editor = clinicLines();
+    var opts = [['', 'Other or not listed']].concat((C.meta.services || []).filter(function (x) { return !/^Clinic /.test(x.value); }).map(function (x) { return [x.value, x.label]; }));
+    var svc = C.select(opts, '');
+    C.dialog({ title: 'Clinic invoice (walk-in patient)', submit: 'Create invoice',
+      intro: 'For a patient who came to the clinic, for any service. Put every cost of the visit on the invoice: the service, medication, equipment, supplies and tests, each with its quantity and price. Empty lines are ignored. The invoice is made at once and you send the patient the payment link.',
+      body: el('div', {}, C.field('Which service', svc), C.field('Patient name', f.name), C.field('Mobile Money number (the payment link goes here)', f.phone), C.field('Email (optional, we also email the invoice)', f.email), el('p', { class: 'c-hint', text: 'Everything given or used during the visit:' }), editor, C.field('Note on the invoice (optional)', f.note)),
       onSubmit: function () {
-        return C.api('clinic-invoice', { name: f.name.value, phone: f.phone.value, email: f.email.value, lines: editor.read(), note: f.note.value }).then(function (r) {
+        return C.api('clinic-invoice', { service: svc.value, name: f.name.value, phone: f.phone.value, email: f.email.value, lines: editor.read(), note: f.note.value }).then(function (r) {
           var msg = 'Hello ' + f.name.value + ', thank you for visiting MEDs Specialists Connect. Your invoice ' + r.invoice.number + ' (' + C.money(r.invoice.total) + ') is ready. Pay securely by Mobile Money, card or bank transfer here: ' + r.invoice.payUrl;
           var phone = f.phone.value;
           setTimeout(function () {
@@ -473,7 +495,7 @@
     }
     var status = C.select([['', 'All'], ['issued', 'Payment due'], ['paid', 'Paid'], ['void', 'Void']], '', { on: { change: function () { q.status = this.value; load(); } } });
     var search = C.input('search', '', { placeholder: 'Number, name or phone', on: { input: function () { clearTimeout(search.t); var s = this; search.t = setTimeout(function () { q.q = s.value; load(); }, 300); } } });
-    var v = el('div', {}, C.h('Invoices and payments', 1), C.can('billing.create') ? el('div', { class: 'c-actions left' }, el('button', { class: 'btn btn-small', type: 'button', text: 'New clinic invoice (walk-in dialysis)', on: { click: function () { clinicInvoiceDialog(load); } } })) : null, el('div', { class: 'c-filters' }, C.field('Status', status), C.field('Search', search)), inv, C.section('Payments received', pay));
+    var v = el('div', {}, C.h('Invoices and payments', 1), C.can('billing.create') ? el('div', { class: 'c-actions left' }, el('button', { class: 'btn btn-small', type: 'button', text: 'New clinic invoice (walk-in patient)', on: { click: function () { clinicInvoiceDialog(load); } } })) : null, el('div', { class: 'c-filters' }, C.field('Status', status), C.field('Search', search)), inv, C.section('Payments received', pay));
     load(); return v;
   });
 
