@@ -60,6 +60,14 @@ async function passkeyLoginOptions(env, request, staff) {
   return { challengeId: c.id, publicKey: { challenge: c.challenge, rpId: rpIdOf(request.url), timeout: 120000, userVerification: 'required', allowCredentials: keys.map((k) => ({ type: 'public-key', id: k.id })) } };
 }
 
+// "from 41.66.1.2 (Chrome on Windows)" for the activity log, so a sign-in from an unexpected place stands out.
+function whereFrom(request) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown address', ua = String(request.headers.get('User-Agent') || '');
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone or iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'an unknown device';
+  return `from ${ip} (${browser} on ${os})`;
+}
+
 async function login(env, request, b) {
   const email = clean(b.email, 120).toLowerCase(), password = String(b.password || '').slice(0, 200);
   const bad = () => fail(401, 'Wrong email or password. If you have tried several times, wait 15 minutes and try again, or ask the owner to reset your password.');
@@ -72,7 +80,7 @@ async function login(env, request, b) {
     if (staff) {
       const n = (staff.failed_logins || 0) + 1;
       await env.DB.prepare('UPDATE staff SET failed_logins = ?, locked_until = ? WHERE id = ?').bind(n >= MAX_TRIES ? 0 : n, n >= MAX_TRIES ? new Date(Date.now() + LOCK_MINUTES * 60000).toISOString() : null, staff.id).run();
-      await audit(env, email, 'staff', staff.id, n >= MAX_TRIES ? 'locked' : 'login_failed', n >= MAX_TRIES ? 'Locked after too many wrong tries' : 'Wrong password or code');
+      await audit(env, email, 'staff', staff.id, n >= MAX_TRIES ? 'locked' : 'login_failed', (n >= MAX_TRIES ? 'Locked after too many wrong tries ' : 'Wrong password or code ') + whereFrom(request));
     }
     return bad();
   };
@@ -99,7 +107,7 @@ async function login(env, request, b) {
     }
     if (!pass) return fail1();
   }
-  await audit(env, email, 'staff', staff.id, 'login', b.recovery ? 'Signed in with a recovery code' : b.passkey ? 'Signed in with a passkey' : 'Signed in');
+  await audit(env, email, 'staff', staff.id, 'login', (b.recovery ? 'Signed in with a recovery code ' : b.passkey ? 'Signed in with a passkey ' : 'Signed in ') + whereFrom(request));
   return enter(env, request, staff);
 }
 
@@ -144,7 +152,7 @@ export async function onRequest(context) {
     if (path === 'setup') return await setup(env, request, b);
     if (path === 'logout') {
       const me = await sessionStaff(env, request);
-      if (me) { await endSession(env, me.session_id); await audit(env, me.email, 'staff', me.id, 'logout', 'Signed out'); }
+      if (me) { await endSession(env, me.session_id); await audit(env, me.email, 'staff', me.id, 'logout', 'Signed out ' + whereFrom(request)); }
       return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
     }
 

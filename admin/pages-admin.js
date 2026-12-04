@@ -202,18 +202,51 @@
   });
 
   // ============ Audit log
-  C.route('audit', 'Audit log', 'audit.view', function () {
-    var body = el('div'), entity = '', result = el('p', { class: 'c-note', role: 'status' });
-    function load() {
-      return C.api('audit?' + C.qs({ entity: entity, limit: 200 })).then(function (r) {
-        body.replaceChildren(C.table(['When', 'Who', 'What', 'Detail'], r.events.map(function (e) { return [C.dateTime(e.at), e.actor || 'system', C.label(e.entity) + ' · ' + C.label(e.action), e.detail || '']; }), 'Nothing recorded.'));
+  C.route('audit', 'Activity log', 'audit.view', function () {
+    var f = { entity: '', actor: '', action: '', from: '', to: '', q: '' }, body = el('div'), more = el('div'), result = el('p', { class: 'c-note', role: 'status' }), oldest = 0, count = 0, tbody = null;
+    var selEntity = C.select([['', 'Everything'], ['case', 'Cases'], ['client', 'Clients'], ['provider', 'Providers'], ['invoice', 'Invoices'], ['settings', 'Settings'], ['staff', 'Staff and sign-ins'], ['service', 'Services'], ['audit', 'The log itself']], '', { on: { change: function () { f.entity = this.value; load(true); } } });
+    var selActor = C.select([['', 'Anyone']], '', { on: { change: function () { f.actor = this.value; load(true); } } });
+    var selAction = C.select([['', 'Any action']], '', { on: { change: function () { f.action = this.value; load(true); } } });
+    var from = C.input('date', '', { on: { change: function () { f.from = this.value; load(true); } } }), to = C.input('date', '', { on: { change: function () { f.to = this.value; load(true); } } });
+    var search = C.input('search', '', { placeholder: 'Words, case reference or email', on: { input: function () { clearTimeout(search.t); var me = this; search.t = setTimeout(function () { f.q = me.value; load(true); }, 350); } } });
+    function fill(sel, first, values) { var keep = sel.value; sel.replaceChildren(el('option', { value: '', text: first })); values.forEach(function (v) { sel.append(el('option', { value: v, text: sel === selAction ? C.label(v) : v })); }); sel.value = keep; }
+    function rowOf(e) { var tr = el('tr', {}, [C.dateTime(e.at), e.actor || 'system', C.label(e.entity) + ' · ' + C.label(e.action), e.detail || ''].map(function (c) { return el('td', {}, c); })); return tr; }
+    function load(fresh) {
+      var q = Object.assign({ limit: 100 }, f); if (!fresh && oldest) q.before = oldest;
+      return C.api('audit?' + C.qs(q)).then(function (r) {
+        if (fresh) {
+          count = 0; oldest = 0; body.replaceChildren();
+          if (r.actors) { fill(selActor, 'Anyone', r.actors); fill(selAction, 'Any action', r.actions); }
+          if (!r.events.length) { body.append(el('p', { class: 'c-note', text: 'Nothing recorded for these filters.' })); more.replaceChildren(); return; }
+          tbody = el('tbody');
+          body.append(el('div', { class: 'c-tablewrap' }, el('table', { class: 'c-table' }, el('thead', {}, el('tr', {}, ['When', 'Who', 'What', 'Detail'].map(function (h) { return el('th', { scope: 'col', text: h }); }))), tbody)));
+        }
+        r.events.forEach(function (e) { tbody.append(rowOf(e)); oldest = e.id; count++; });
+        more.replaceChildren(r.more ? el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Show older entries', on: { click: function () { load(false); } } }) : el('p', { class: 'c-note', text: count + ' entries shown.' }));
       }).catch(C.fail);
     }
-    var sel = C.select([['', 'Everything'], ['case', 'Cases'], ['client', 'Clients'], ['provider', 'Providers'], ['invoice', 'Invoices'], ['settings', 'Settings'], ['staff', 'Staff'], ['service', 'Services']], '', { on: { change: function () { entity = this.value; load(); } } });
-    var v = el('div', {}, C.h('Audit log', 1), el('p', { class: 'c-note', text: 'Every change is recorded with who made it and when. Entries are chained together, so an entry that was removed or edited afterwards is detected.' }),
-      el('div', { class: 'c-filters' }, C.field('Show', sel), el('button', { class: 'btn btn-small', type: 'button', text: 'Check the log is intact', on: { click: function () {
-        C.api('audit/verify').then(function (r) { result.textContent = r.ok ? 'The log is intact (' + r.checked + ' protected entries checked).' : 'Warning: ' + r.reason + ' (entry ' + r.brokenAt + ').'; result.className = r.ok ? 'c-note' : 'c-error'; }).catch(C.fail);
-      } } })), result, body);
-    load(); return v;
+    var exportLink = C.can('audit.export') ? el('a', { class: 'btn btn-ghost btn-small', href: '#', text: 'Download as a spreadsheet (CSV)', on: { click: function (e) { e.preventDefault(); location.href = '/api/admin/audit/export?' + C.qs(f); } } }) : null;
+    var checkBtn = el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Check the log is intact', on: { click: function () {
+      C.api('audit/verify').then(function (r) { result.textContent = r.ok ? 'The log is intact (' + r.checked + ' protected entries checked).' : 'Warning: ' + r.reason + ' (entry ' + r.brokenAt + ').'; result.className = r.ok ? 'c-note' : 'c-error'; }).catch(C.fail);
+    } } });
+    var v = el('div', {}, C.h('Activity log', 1), el('p', { class: 'c-note', text: 'Everything done in the system: sign-ins (with where from), who opened or changed a record, payments, settings and staff changes. Entries are chained together, so an entry that was removed or edited afterwards is detected.' }),
+      el('div', { class: 'c-filters' }, C.field('Area', selEntity), C.field('Who', selActor), C.field('Action', selAction), C.field('From', from), C.field('To', to), C.field('Search', search)),
+      el('div', { class: 'c-actions left' }, checkBtn, exportLink), result, body, more);
+
+    // Who is signed in right now (owner and super administrator).
+    if (C.can('sessions.manage')) {
+      var live = el('div');
+      var drawLive = function () {
+        C.api('sessions').then(function (r) {
+          live.replaceChildren(C.table(['Person', 'Signed in', 'Last active', 'From', ''], r.sessions.map(function (x) {
+            var mine = x.id === r.current;
+            return [el('div', {}, x.name, el('div', { class: 'c-sub', text: x.email })), C.dateTime(x.created_at), C.dateTime(x.last_seen), (x.ip || '') + (x.agent ? ' · ' + String(x.agent).slice(0, 60) : ''),
+              mine ? C.tag('This device', 'good') : el('button', { class: 'btn btn-ghost btn-small', type: 'button', text: 'Sign out', on: { click: function () { C.api('sessions/' + x.id + '/end', {}).then(function () { C.say('Signed out.'); drawLive(); load(true); }).catch(C.fail); } } })];
+          }), 'Nobody is signed in.'));
+        }).catch(C.fail);
+      };
+      v.append(el('h2', { text: 'Signed in now' }), live); drawLive();
+    }
+    load(true); return v;
   });
 })();
