@@ -14,7 +14,7 @@ import { create as createCase } from './cases.js';
 // service it was; if it is none of the listed ones, a hidden general service is used. Nothing here is offered on the website.
 export const CLINIC_SERVICE = 'Clinic visit (walk-in)';
 // Line types. A line of type 'service' (the default) is shown as typed; the others are labelled on the invoice.
-const KINDS = { service: '', medication: 'Medication', equipment: 'Equipment', consumables: 'Consumables', lab: 'Laboratory', other: '' };
+const KINDS = { service: '', medication: 'Medication', equipment: 'Equipment', consumables: 'Consumables', lab: 'Laboratory Test', other: '' };
 
 async function ensureService(db) {
   await db.prepare("INSERT OR IGNORE INTO services (value, label, billing, lines, active, sort, updated_at) VALUES (?, ?, 'quote', '[]', 0, 999, ?)").bind(CLINIC_SERVICE, 'Walk-in at the clinic', nowIso()).run();
@@ -58,7 +58,8 @@ export async function create(x) {
   const made = await res.json();
   if (!made.ok) return json(made, res.status);
   await x.env.DB.prepare("UPDATE requests SET channel = 'clinic', assigned_to = NULL WHERE id = ?").bind(made.id).run();
-  const inv = await createInvoice(x.env.DB, made.id, lines, clean(b.note, 500));
+  const facility = { unit: clean(b.facility_unit, 80) || null, name: clean(b.facility_name, 120) || null, address: clean(b.facility_address, 200) || null };
+  const inv = await createInvoice(x.env.DB, made.id, lines, clean(b.note, 500), facility);
   if (inv.conflict) return fail(409, 'An invoice could not be made. Please try again.');
   await audit(x.env, x.staff.email, 'case', made.id, 'invoice', `Clinic invoice ${inv.number} (walk-in, ${service})`);
   await audit(x.env, x.staff.email, 'invoice', inv.id, 'issued', `${inv.number} (clinic)`);

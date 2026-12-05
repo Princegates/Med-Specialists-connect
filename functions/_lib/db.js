@@ -13,7 +13,7 @@ export async function nextInvoiceNumber(db) {
 }
 
 // Creates and issues an invoice for a request. Lines are [{description, amount}] with amounts in pesewas.
-export async function createInvoice(db, requestId, lines, note) {
+export async function createInvoice(db, requestId, lines, note, facility) {
   const existing = await db
     .prepare("SELECT id FROM invoices WHERE request_id = ? AND status != 'void'").bind(requestId).first();
   if (existing) return { conflict: true };
@@ -22,8 +22,8 @@ export async function createInvoice(db, requestId, lines, note) {
   const number = await nextInvoiceNumber(db);
   try {
     await db.batch([
-      db.prepare('INSERT INTO invoices (id, number, request_id, status, currency, total, lines, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, number, requestId, 'issued', CURRENCY, total, JSON.stringify(lines), note || null, nowIso()),
+      db.prepare('INSERT INTO invoices (id, number, request_id, status, currency, total, lines, note, created_at, facility_unit, facility_name, facility_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, number, requestId, 'issued', CURRENCY, total, JSON.stringify(lines), note || null, nowIso(), (facility && facility.unit) || null, (facility && facility.name) || null, (facility && facility.address) || null),
       db.prepare("UPDATE requests SET status = 'awaiting_payment', next_action = 'Waiting for the client to pay', next_action_due = NULL WHERE id = ? AND status IN ('new', 'under_review', 'awaiting_patient', 'awaiting_provider', 'options_presented')").bind(requestId)
     ]);
   } catch (e) {

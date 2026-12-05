@@ -16,6 +16,8 @@ export const DEFS = [
   { group: 'business', key: 'business_phone', label: 'Phone numbers shown on invoices', type: 'text', default: '0243 560 080 · 0556 924 777' },
   { group: 'business', key: 'business_email', label: 'Business email shown on invoices', type: 'email', default: 'info@medspecialistconnect.com' },
   { group: 'business', key: 'business_address', label: 'Address shown on invoices', type: 'text', default: '6 Worship Curve, Spintex Road' },
+  { group: 'business', key: 'clinic_name', label: 'Clinic or hospital shown on walk-in invoices', type: 'text', default: 'ADMed Specialist Clinic', help: 'Pre-filled when staff make a clinic invoice. They can change it for a different clinic.' },
+  { group: 'business', key: 'clinic_address', label: 'Address of that clinic or hospital', type: 'text', default: 'Spintex Road, Off Coca-Cola Roundabout, Accra' },
   { group: 'business', key: 'invoice_note', label: 'Note printed on every invoice', type: 'textarea', default: '' },
   { group: 'business', key: 'site_url', label: 'Website address', type: 'text', default: 'https://www.medspecialistconnect.com', help: 'Used in emails and for the return from payment.' },
 

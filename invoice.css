@@ -40,3 +40,12 @@
 .inv-package { margin-top: 20px; padding: 14px 16px; border-left: 4px solid #c8004a; background: #f7f7f9; color: #1d1a1c; border-radius: 4px; }
 .inv-package p { margin: 0 0 6px; font-weight: 600; }
 .inv-package ul { margin: 0; padding-left: 22px; }
+
+/* Walk-in invoice: the clinic or hospital where the care was given */
+.inv-facility { margin: 18px 0; padding: 18px 0; text-align: center; border-top: 1px solid var(--pink-line, #f2c2d4); border-bottom: 1px solid var(--pink-line, #f2c2d4); }
+.inv-facility p { margin: 0; }
+.inv-fac-unit { font-weight: 800; font-size: 1.2rem; letter-spacing: .03em; text-transform: uppercase; }
+.inv-fac-name { margin-top: 4px; font-weight: 800; font-size: 1.2rem; }
+.inv-fac-addr { margin-top: 6px; color: var(--ink-soft, #555); }
+.inv-issuedby { margin: -4px 0 14px; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-soft, #555); }
+@media print { .inv-facility { border-color: #bbb; } .inv-fac-addr, .inv-issuedby { color: #444; } }

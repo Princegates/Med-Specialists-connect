@@ -26,6 +26,11 @@
     $('total').textContent = money(inv.total);
     var note = $('note'); note.textContent = inv.note || ''; show(note, !!inv.note);
 
+    // A walk-in invoice names the clinic or hospital where the care was given, and who issued it.
+    var fac = d.facility;
+    show($('facility'), !!fac); show($('issuedby'), !!d.walkIn);
+    if (fac) { $('fac-unit').textContent = fac.unit || ''; $('fac-name').textContent = fac.name || ''; $('fac-addr').textContent = fac.address || ''; $('fac-unit').hidden = !fac.unit; $('fac-name').hidden = !fac.name; $('fac-addr').hidden = !fac.address; }
+
     var badge = $('badge');
     badge.className = 'inv-badge ' + inv.status;
     badge.textContent = inv.status === 'paid' ? 'Paid' : inv.status === 'void' ? 'Void' : 'Payment due';

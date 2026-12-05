@@ -908,7 +908,7 @@ const yr = new Date().getUTCFullYear();
     { kind: 'lab', description: 'Potassium', qty: 1, unitGhs: 40 },
     { kind: 'medication', description: '', qty: 1, unitGhs: 0 }] });
   { const ln = r.j.invoice && (await req('/api/invoice?id=' + r.j.invoice.id)).j.invoice.lines;
-    ok('every cost is on the invoice as its own line: the service, medication, equipment, supplies and tests, with quantities', r.status === 200 && ln.length === 5 && ln[0].description === 'Dialysis session' && ln[1].description === 'Medication: Erythropoietin 4000IU \u00d7 3' && ln[1].amount === 22950 && ln[2].description === 'Equipment: Dialyser' && ln[3].description === 'Consumables: Needles and tubing set \u00d7 2' && ln[3].amount === 7050 && ln[4].description === 'Laboratory: Potassium', ln); 
+    ok('every cost is on the invoice as its own line: the service, medication, equipment, supplies and tests, with quantities', r.status === 200 && ln.length === 5 && ln[0].description === 'Dialysis session' && ln[1].description === 'Medication: Erythropoietin 4000IU \u00d7 3' && ln[1].amount === 22950 && ln[2].description === 'Equipment: Dialyser' && ln[3].description === 'Consumables: Needles and tubing set \u00d7 2' && ln[3].amount === 7050 && ln[4].description === 'Laboratory Test: Potassium', ln); 
     ok('and the total adds up all of it (1,200 + 229.50 + 120 + 70.50 + 40 = 1,660)', r.j.invoice.total === 166000, r.j.invoice); }
   r = await A(COORD2, 'clinic-invoice', { name: 'Bad Qty', phone: '0244555998', lines: [{ kind: 'medication', description: 'Something', qty: 0, unitGhs: 10 }] });
   ok('a line with a quantity of zero is refused (400)', r.status === 400, r.j);
@@ -917,6 +917,16 @@ const yr = new Date().getUTCFullYear();
     ok('a walk-in invoice never carries the home-visit package note, even for a service that normally does', r.status === 200 && inv.package === null && inv.included === null, inv && { package: inv.package, included: inv.included }); }
   r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'No Package Note Two', phone: '0244555912', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });
   ok('and the same for dialysis', r.status === 200 && (await req('/api/invoice?id=' + r.j.invoice.id)).j.package === null);
+  r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Facility Patient', phone: '0244555933', facility_unit: 'Dialysis Services Unit', facility_name: 'ADMed Specialist Clinic', facility_address: 'Spintex Road, Off Coca-Cola Roundabout, Accra', lines: [{ description: 'Dialysis Session', amountGhs: 700 }, { kind: 'medication', description: 'Paracetamol', amountGhs: 100 }] });
+  { const inv = r.j.invoice && (await req('/api/invoice?id=' + r.j.invoice.id)).j;
+    ok('a walk-in invoice names the clinic or hospital, the unit and the address', r.status === 200 && inv.walkIn === true && inv.facility && inv.facility.unit === 'Dialysis Services Unit' && inv.facility.name === 'ADMed Specialist Clinic' && /Coca-Cola Roundabout/.test(inv.facility.address) && inv.invoice.total === 80000 && inv.invoice.lines[1].description === 'Medication: Paracetamol', inv && inv.facility); }
+  r = await A(COORD2, 'clinic-invoice', { name: 'No Facility', phone: '0244555934', lines: [{ description: 'Check-up', amountGhs: 50 }] });
+  { const inv = (await req('/api/invoice?id=' + r.j.invoice.id)).j;
+    ok('a walk-in invoice without a clinic named has none shown, but is still marked as issued by us', inv.walkIn === true && inv.facility === null); }
+  { const web = await req('/api/request', { method: 'POST', body: mk({ phone: '0201239555', name: 'Web Patient', service: 'Medical advice on where to go' }) });
+    ok('and an ordinary website invoice is never marked as a walk-in', web.status === 200); }
+  r = await A(OWNER, 'meta');
+  ok('the console is told the clinic to pre-fill', r.status === 200 && r.j.clinic.name === 'ADMed Specialist Clinic' && /Spintex Road/.test(r.j.clinic.address), r.j.clinic);
   ok('the clinic invoice is logged', sql(`SELECT COUNT(*) AS c FROM activity WHERE action = 'invoice' AND detail LIKE 'Clinic invoice%'`)[0].c >= 1);
   r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Yaw Dialysis', phone: '0244555321', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });
   ok('staff can pick which service the clinic visit was for', r.status === 200 && sql(`SELECT service, channel FROM requests WHERE id = '${r.j.caseId}'`)[0].service === 'Dialysis services' && sql(`SELECT channel FROM requests WHERE id = '${r.j.caseId}'`)[0].channel === 'clinic', r.j);

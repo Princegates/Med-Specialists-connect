@@ -10,7 +10,7 @@
   <link rel="preload" href="assets/fonts/nunito-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=7">
   <link rel="stylesheet" href="package-details.css?v=9">
-  <link rel="stylesheet" href="invoice.css?v=8">
+  <link rel="stylesheet" href="invoice.css?v=9">
   <script src="/assets/boot.js"></script>
 </head>
 <body class="invoice-body">
@@ -29,9 +29,16 @@
         <span class="inv-badge" id="badge"></span>
       </header>
 
+      <section class="inv-facility" id="facility" hidden aria-label="Where the care was given">
+        <p class="inv-fac-unit" id="fac-unit"></p>
+        <p class="inv-fac-name" id="fac-name"></p>
+        <p class="inv-fac-addr" id="fac-addr"></p>
+      </section>
+
       <p class="inv-banner" id="banner" hidden></p>
 
       <h1>Service invoice</h1>
+      <p class="inv-issuedby" id="issuedby" hidden>Issued by: MEDs Specialists Connect</p>
       <dl class="inv-meta">
         <div><dt>Invoice number</dt><dd id="number"></dd></div>
         <div><dt>Date issued</dt><dd id="issued"></dd></div>

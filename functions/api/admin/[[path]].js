@@ -26,7 +26,7 @@ import { PROVIDER_TYPES, PROVIDER_STATUSES, CREDENTIAL_TYPES, SERVICE_MODES } fr
 // may do comes from their role in the Staff list.
 const ROUTES = [
   ['GET', /^me$/, async (x) => json({ ok: true, me: staffApi.meInfo(x.staff, await mfaRequiredFor(x.env, x.staff)), idleMinutes: Math.min(Math.max(Number(await getSetting(x.env, 'idle_minutes')) || 20, 5), 120) })],
-  ['GET', /^meta$/, async (x) => json({ ok: true, flags: await getFlags(x.env), caseStatuses: CASE_STATUSES, providerTypes: PROVIDER_TYPES, providerStatuses: PROVIDER_STATUSES, credentialTypes: CREDENTIAL_TYPES, taskTypes: TASK_TYPES, serviceModes: SERVICE_MODES, apptStatuses: APPT_STATUSES, outcomes: ['service_delivered','information_given','referred_elsewhere','client_declined','unable_to_help','duplicate','no_response','other'], services: (await services.list(x).then((r) => r.json())).services || [] })],
+  ['GET', /^meta$/, async (x) => json({ ok: true, clinic: { name: (await getSetting(x.env, 'clinic_name')) || '', address: (await getSetting(x.env, 'clinic_address')) || '' }, flags: await getFlags(x.env), caseStatuses: CASE_STATUSES, providerTypes: PROVIDER_TYPES, providerStatuses: PROVIDER_STATUSES, credentialTypes: CREDENTIAL_TYPES, taskTypes: TASK_TYPES, serviceModes: SERVICE_MODES, apptStatuses: APPT_STATUSES, outcomes: ['service_delivered','information_given','referred_elsewhere','client_declined','unable_to_help','duplicate','no_response','other'], services: (await services.list(x).then((r) => r.json())).services || [] })],
   ['GET', /^dashboard$/, dash.dashboard],
   ['GET', /^cases$/, cases.list],
   ['POST', /^cases$/, cases.create],

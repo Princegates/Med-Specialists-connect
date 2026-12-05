@@ -448,11 +448,16 @@
     var editor = clinicLines();
     var opts = [['', 'Other or not listed']].concat((C.meta.services || []).filter(function (x) { return !/^Clinic /.test(x.value); }).map(function (x) { return [x.value, x.label]; }));
     var svc = C.select(opts, '');
+    var clinic = C.meta.clinic || {};
+    var fac = { unit: C.input('text', '', { maxlength: 80, list: 'unit-list', placeholder: 'For example Dialysis Services Unit', autocomplete: 'off' }), name: C.input('text', clinic.name || '', { maxlength: 120, autocomplete: 'off' }), address: C.input('text', clinic.address || '', { maxlength: 200, autocomplete: 'off' }) };
+    var units = el('datalist', { id: 'unit-list' }, ['Dialysis Services Unit', 'Laboratory Services Unit', 'Consultation Unit', 'Pharmacy', 'Procedure Unit'].map(function (u) { return el('option', { value: u }); }));
+    // A sensible unit is suggested from the service, and can be changed.
+    svc.addEventListener('change', function () { var t = svc.options[svc.selectedIndex].text; if (!fac.unit.value || /Services Unit$/.test(fac.unit.value)) fac.unit.value = /dialysis/i.test(t) ? 'Dialysis Services Unit' : /lab|check-up|test/i.test(t) ? 'Laboratory Services Unit' : ''; });
     C.dialog({ title: 'Clinic invoice (walk-in patient)', submit: 'Create invoice',
       intro: 'For a patient who came to the clinic, for any service. Put every cost of the visit on the invoice: the service, medication, equipment, supplies and tests, each with its quantity and price. Empty lines are ignored. The invoice is made at once and you send the patient the payment link.',
-      body: el('div', {}, C.field('Which service', svc), C.field('Patient name', f.name), C.field('Mobile Money number (the payment link goes here)', f.phone), C.field('Email (optional, we also email the invoice)', f.email), el('p', { class: 'c-hint', text: 'Everything given or used during the visit:' }), editor, C.field('Note on the invoice (optional)', f.note)),
+      body: el('div', {}, C.field('Which service', svc), el('div', { class: 'c-row2' }, C.field('Clinic or hospital (shown on the invoice)', fac.name), C.field('Unit or department', fac.unit, 'For example Dialysis Services Unit')), units, C.field('Clinic address', fac.address), C.field('Patient name', f.name), C.field('Mobile Money number (the payment link goes here)', f.phone), C.field('Email (optional, we also email the invoice)', f.email), el('p', { class: 'c-hint', text: 'Everything given or used during the visit:' }), editor, C.field('Note on the invoice (optional)', f.note)),
       onSubmit: function () {
-        return C.api('clinic-invoice', { service: svc.value, name: f.name.value, phone: f.phone.value, email: f.email.value, lines: editor.read(), note: f.note.value }).then(function (r) {
+        return C.api('clinic-invoice', { service: svc.value, facility_unit: fac.unit.value, facility_name: fac.name.value, facility_address: fac.address.value, name: f.name.value, phone: f.phone.value, email: f.email.value, lines: editor.read(), note: f.note.value }).then(function (r) {
           var msg = 'Hello ' + f.name.value + ', thank you for visiting MEDs Specialists Connect. Your invoice ' + r.invoice.number + ' (' + C.money(r.invoice.total) + ') is ready. Pay securely by Mobile Money, card or bank transfer here: ' + r.invoice.payUrl;
           var phone = f.phone.value;
           setTimeout(function () {

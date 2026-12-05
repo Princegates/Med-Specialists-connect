@@ -228,6 +228,11 @@ const MIGRATIONS = [
     id: '0012_sms',
     // A short record of text messages sent (number partly hidden, no message text).
     sql: [`CREATE TABLE IF NOT EXISTS sms_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT, recipient TEXT, ok INTEGER NOT NULL, error TEXT)`]
+  },
+  {
+    id: '0013_invoice_facility',
+    // The clinic or hospital (and unit) shown on a walk-in invoice.
+    sql: [`ALTER TABLE invoices ADD COLUMN facility_unit TEXT`, `ALTER TABLE invoices ADD COLUMN facility_name TEXT`, `ALTER TABLE invoices ADD COLUMN facility_address TEXT`]
   }
 ];
 
