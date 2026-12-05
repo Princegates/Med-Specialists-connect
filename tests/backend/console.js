@@ -926,6 +926,11 @@ const yr = new Date().getUTCFullYear();
   { const web = await req('/api/request', { method: 'POST', body: mk({ phone: '0201239555', name: 'Web Patient', service: 'Medical advice on where to go' }) });
     ok('and an ordinary website invoice is never marked as a walk-in', web.status === 200); }
   r = await A(OWNER, 'meta');
+  r = await A(COORD2, 'clinic-invoice', { name: 'Other Clinic Patient', phone: '0244555944', facility_unit: 'Consultation Unit', facility_name: 'St Mary Hospital', facility_address: 'Osu, Accra', lines: [{ description: 'Consultation', amountGhs: 200 }] });
+  { const inv = (await req('/api/invoice?id=' + r.j.invoice.id)).j;
+    ok('the clinic can be any other clinic or hospital, with its own address', r.status === 200 && inv.facility.name === 'St Mary Hospital' && inv.facility.address === 'Osu, Accra' && inv.facility.unit === 'Consultation Unit', inv.facility); }
+  r = await A(OWNER, 'meta');
+  ok('clinics used before are offered next time, the default first, each with its address', r.j.clinics[0].name === 'ADMed Specialist Clinic' && r.j.clinics.some((c) => c.name === 'St Mary Hospital' && c.address === 'Osu, Accra') && new Set(r.j.clinics.map((c) => c.name.toLowerCase())).size === r.j.clinics.length, r.j.clinics);
   ok('the console is told the clinic to pre-fill', r.status === 200 && r.j.clinic.name === 'ADMed Specialist Clinic' && /Spintex Road/.test(r.j.clinic.address), r.j.clinic);
   ok('the clinic invoice is logged', sql(`SELECT COUNT(*) AS c FROM activity WHERE action = 'invoice' AND detail LIKE 'Clinic invoice%'`)[0].c >= 1);
   r = await A(COORD2, 'clinic-invoice', { service: 'Dialysis services', name: 'Yaw Dialysis', phone: '0244555321', lines: [{ description: 'Dialysis session', amountGhs: 900 }] });

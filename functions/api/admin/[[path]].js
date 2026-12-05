@@ -22,11 +22,21 @@ import { TASK_TYPES } from '../../_lib/admin/tasks.js';
 import { CASE_STATUSES, APPT_STATUSES } from '../../_lib/admin/cases.js';
 import { PROVIDER_TYPES, PROVIDER_STATUSES, CREDENTIAL_TYPES, SERVICE_MODES } from '../../_lib/admin/providers.js';
 
+// Clinics and hospitals used on earlier walk-in invoices (most recent first), with the default one first, so staff can pick one or type a new one.
+async function knownClinics(env) {
+  const out = [], seen = new Set();
+  const add = (name, address) => { const k = String(name || '').trim().toLowerCase(); if (!k || seen.has(k)) return; seen.add(k); out.push({ name: String(name).trim(), address: address || '' }); };
+  add(await getSetting(env, 'clinic_name'), await getSetting(env, 'clinic_address'));
+  const { results } = await env.DB.prepare("SELECT facility_name AS name, (SELECT facility_address FROM invoices i2 WHERE i2.facility_name = i.facility_name AND i2.facility_address IS NOT NULL ORDER BY i2.created_at DESC LIMIT 1) AS address FROM invoices i WHERE facility_name IS NOT NULL GROUP BY facility_name ORDER BY MAX(created_at) DESC LIMIT 40").all();
+  for (const r of results) add(r.name, r.address);
+  return out;
+}
+
 // Every route under /api/admin: GET reads, POST changes. Sign-in comes from Cloudflare Access; what each person
 // may do comes from their role in the Staff list.
 const ROUTES = [
   ['GET', /^me$/, async (x) => json({ ok: true, me: staffApi.meInfo(x.staff, await mfaRequiredFor(x.env, x.staff)), idleMinutes: Math.min(Math.max(Number(await getSetting(x.env, 'idle_minutes')) || 20, 5), 120) })],
-  ['GET', /^meta$/, async (x) => json({ ok: true, clinic: { name: (await getSetting(x.env, 'clinic_name')) || '', address: (await getSetting(x.env, 'clinic_address')) || '' }, flags: await getFlags(x.env), caseStatuses: CASE_STATUSES, providerTypes: PROVIDER_TYPES, providerStatuses: PROVIDER_STATUSES, credentialTypes: CREDENTIAL_TYPES, taskTypes: TASK_TYPES, serviceModes: SERVICE_MODES, apptStatuses: APPT_STATUSES, outcomes: ['service_delivered','information_given','referred_elsewhere','client_declined','unable_to_help','duplicate','no_response','other'], services: (await services.list(x).then((r) => r.json())).services || [] })],
+  ['GET', /^meta$/, async (x) => json({ ok: true, clinic: { name: (await getSetting(x.env, 'clinic_name')) || '', address: (await getSetting(x.env, 'clinic_address')) || '' }, clinics: await knownClinics(x.env), flags: await getFlags(x.env), caseStatuses: CASE_STATUSES, providerTypes: PROVIDER_TYPES, providerStatuses: PROVIDER_STATUSES, credentialTypes: CREDENTIAL_TYPES, taskTypes: TASK_TYPES, serviceModes: SERVICE_MODES, apptStatuses: APPT_STATUSES, outcomes: ['service_delivered','information_given','referred_elsewhere','client_declined','unable_to_help','duplicate','no_response','other'], services: (await services.list(x).then((r) => r.json())).services || [] })],
   ['GET', /^dashboard$/, dash.dashboard],
   ['GET', /^cases$/, cases.list],
   ['POST', /^cases$/, cases.create],
