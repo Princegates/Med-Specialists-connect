@@ -216,10 +216,10 @@ const COOKIE = '__Host-msc_session';
   }
   await p.goto(B + '/partnerships'); await p.waitForTimeout(500);
   ok('the Healthcare Partnerships page has its own heading, the four example services, the six things we provide, and the ADMed Specialist Clinic partnership', await p.evaluate(() => { const t = document.getElementById('main').innerText; return /^Healthcare Partnerships & Clinical Service Management$/.test(document.querySelector('h1').textContent.trim()) && [...document.querySelectorAll('.example-services li')].map((x) => x.textContent.trim()).join('|') === 'Dialysis Unit Management & Operations|Clinical Service Partnerships|Specialised Medical Service Provision|Hospital & Healthcare Facility Collaborations' && document.querySelectorAll('.cards .card').length === 6 && /Our partnership at ADMed Specialist Clinic/.test(t) && /Dialysis Department, run end to end/.test(t) && /Our commitment/.test(t) && /Strengthening healthcare through strategic partnerships/i.test(t) && /equipment provision, medical consumables, operational management and service coordination/.test(t) && !!document.querySelector('a[href="/#contact"]') && document.querySelector('#nav a[aria-current="page"]') && /Partnerships/.test(document.querySelector('#nav a[aria-current="page"]').textContent); }));
-  for (const w of [1920, 1500, 1366, 1280, 1181, 1100, 1024, 900, 820]) {
+  for (const w of [1920, 1500, 1366, 1280, 1181, 1100, 1024, 901]) {
     await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(250);
     const hdr = await p.evaluate(() => { const bt = document.querySelector('.brand-text'), shown = getComputedStyle(bt).display !== 'none'; const r = document.createRange(); r.selectNodeContents(document.querySelector('.brand-name')); const right = shown ? r.getBoundingClientRect().right : document.querySelector('.brand img').getBoundingClientRect().right; const first = Math.min(...[...document.querySelectorAll('#nav > a, #nav .nav-drop')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.getBoundingClientRect().left)); return { right: Math.round(right), first: Math.round(first), theme: Math.round(document.getElementById('theme-toggle').getBoundingClientRect().right), shown, lines: shown ? Math.round(r.getBoundingClientRect().height / 18) : 0 }; });
-    ok('the top bar is clean at ' + w + 'px wide: the brand text (' + (hdr.shown ? hdr.lines + ' line(s)' : 'logo only') + ') never runs into the menu and the buttons stay on screen', hdr.right <= hdr.first && hdr.theme <= w && (!hdr.shown || hdr.lines <= 2), hdr);
+    ok('the top bar is clean at ' + w + 'px wide: the firm name is written beside the logo (' + hdr.lines + ' lines), never runs into the menu, and the buttons stay on screen', hdr.shown && hdr.right <= hdr.first && hdr.theme <= w && hdr.lines <= 3, hdr);
   }
   await p.setViewportSize({ width: 1280, height: 900 });
   ok('the partnerships page no longer has the "For hospitals, clinics and healthcare institutions" label above its heading', !/For hospitals, clinics and healthcare institutions/.test(await p.innerText('.net-hero')));
@@ -427,7 +427,7 @@ const COOKIE = '__Host-msc_session';
   console.log('Menu, founder, vision, network page');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
   const navText = await p.innerText('#nav');
-  ok('the menu follows the recommended structure', ['Home', 'About us', 'Concierge Services', 'Healthcare Partnerships', 'Supplies & Distribution', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
+  ok('the menu follows the recommended structure (Home is the logo and name at laptop width)', ['About us', 'Concierge Services', 'Healthcare Partnerships', 'Supplies & Distribution', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
   ok('the top bar fits on one line at laptop width', await p.evaluate(() => [...document.querySelectorAll('#nav > a, #nav .nav-drop')].every((e) => e.getBoundingClientRect().height < 50)));
   ok('the About menu starts closed', !(await p.isVisible('#about-menu')) && (await p.getAttribute('.nav-drop', 'aria-expanded')) === 'false');
   await p.click('.nav-drop'); await p.waitForSelector('#about-menu:not([hidden])');

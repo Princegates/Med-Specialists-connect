@@ -165,7 +165,7 @@ html[data-contrast="high"] :focus-visible { outline-width: 4px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ic-sun { display: block; } :root:not([data-theme="light"]) .ic-moon { display: none; } }
 .nav-toggle { display: none; width: 44px; height: 44px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: var(--r); background: transparent; color: var(--ink); cursor: pointer; }
 @media (max-width: 1240px) { .brand-tag { display: none; } .nav { gap: 20px; } }
-@media (max-width: 1060px) and (min-width: 761px) { .brand-text { display: none; } .nav { gap: 16px; } .nav > a:not(.btn), .nav-drop { font-size: .94rem; } }
+@media (max-width: 1060px) and (min-width: 761px) { .nav { gap: 16px; } .nav > a:not(.btn), .nav-drop { font-size: .94rem; } }
 
 /* ---------- Hero: a full-screen photograph in its own colours, with a neutral shade behind the text ---------- */
 .hero { position: relative; display: flex; align-items: flex-end; min-height: 100vh; min-height: 100svh; overflow: clip; background: #1f1a1d; color: #fff; --ink: #fff; --soft: rgba(255, 255, 255, .86); --focus: #fff; }
@@ -800,7 +800,7 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 @media (max-width: 760px) { .net-hero { padding: 28px 0 22px; } .net-hero h1 { font-size: clamp(1.7rem, 7.4vw, 2.2rem); } .net-hero .lead { font-size: 1.02rem; } }
 
 /* With the longer tab names, the logo alone stands in for the brand name below laptop width, and the menu tightens on tablets */
-@media (max-width: 1180px) and (min-width: 761px) { .brand-text { display: none; } }
+
 @media (max-width: 860px) and (min-width: 761px) { .nav { gap: 8px; } .nav > a:not(.btn), .nav-drop { font-size: .8rem; } .bar { gap: 4px; } }
 @media (max-width: 1180px) and (min-width: 761px) { .nav > a[href$="#top"] { display: none; } }
 
@@ -823,5 +823,19 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 
 
 /* The brand name needs room: it appears only on wide screens (1480px and up); below that the logo stands alone */
-@media (max-width: 1479px) and (min-width: 761px) { .brand-text { display: none; } }
+
 @media (min-width: 1480px) { .brand, .brand-text { flex: none; } }
+
+/* The firm's name is written beside the logo at every width, tight to it. On a narrower bar it stacks on three short lines. */
+.brand { gap: 9px; }
+.brand-text { display: flex; flex: none; }
+.brand-name { font-size: .95rem; line-height: 1.12; letter-spacing: -.015em; white-space: normal; max-width: 8.6em; }
+@media (max-width: 1279px) and (min-width: 761px) { .brand-name { max-width: 5.2em; font-size: .86rem; line-height: 1.1; } .brand img { width: 34px; height: 34px; } .brand { gap: 7px; } }
+
+/* Room for the written name: a wider top bar on big screens, and a tighter menu below that */
+@media (min-width: 1480px) { .site-header .wrap { max-width: 1440px; } }
+@media (max-width: 1479px) and (min-width: 761px) { .nav > a[href$="#top"] { display: none; } .nav { gap: 16px; } .nav > a:not(.btn), .nav-drop { font-size: .9rem; } }
+@media (max-width: 1180px) and (min-width: 761px) { .nav > a[href$="#contact"] { display: none; } .nav { gap: 12px; } .nav > a:not(.btn), .nav-drop { font-size: .84rem; } .nav .btn-small { padding-left: 12px; padding-right: 12px; } }
+/* Portrait tablets have no room beside the full menu, so the logo stands alone there (the name is in the page and the footer) */
+@media (max-width: 900px) and (min-width: 761px) { .brand-text { display: none; } }
+@media (max-width: 860px) and (min-width: 761px) { .nav { gap: 8px; } .nav > a:not(.btn), .nav-drop { font-size: .8rem; } .bar { gap: 4px; } }
