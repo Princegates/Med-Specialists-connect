@@ -812,7 +812,7 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 /* The brand name may wrap to two short lines so it never runs into the menu; the tagline shows only where there is plenty of room */
 .brand-name { white-space: normal; max-width: 9.5em; font-size: .98rem; }
 .brand-tag { display: none; }
-@media (min-width: 1560px) { .brand-tag { display: block; } .brand-name { max-width: none; white-space: nowrap; } }
+@media (min-width: 1720px) { .brand-tag { display: block; } .brand-name { max-width: none; white-space: nowrap; } }
 
 /* Banner buttons: Explore Our Services, Partner With Us */
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 0; }
@@ -820,3 +820,8 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 .hero .hero-cta .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .08); }
 .hero .hero-cta .btn-ghost:hover { background: #fff; color: var(--ink); }
 .hero .listen { margin-top: 18px; }
+
+
+/* The brand name needs room: it appears only on wide screens (1480px and up); below that the logo stands alone */
+@media (max-width: 1479px) and (min-width: 761px) { .brand-text { display: none; } }
+@media (min-width: 1480px) { .brand, .brand-text { flex: none; } }
