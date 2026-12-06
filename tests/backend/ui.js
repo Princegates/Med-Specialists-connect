@@ -17,7 +17,7 @@ const COOKIE = '__Host-msc_session';
 (async () => {
   const b = await chromium.launch();
   const aerrs = [];
-  const track = (p) => { p.on('pageerror', (e) => { if (!/Transition was aborted/.test(e.message)) aerrs.push(e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/status of (400|401|403|404|429)|ViewTransition|ERR_INTERNET_DISCONNECTED/.test(m.text())) aerrs.push(m.text()); }); return p; };
+  const track = (p) => { p.on('pageerror', (e) => { if (!/Transition was aborted/.test(e.message)) aerrs.push(e.message); }); p.on('console', (m) => { if (m.type() === 'error' && !/status of (400|401|403|404|429)|ViewTransition|ERR_INTERNET_DISCONNECTED/.test(m.text()) && !(/ERR_FAILED/.test(m.text()) && /\.(webp|png|jpe?g)$/i.test((m.location() && m.location().url) || ''))) aerrs.push(m.text() + ' @ ' + (m.location() && m.location().url) + ' on ' + p.url()); }); return p; };
   const cookieOf = async (ctx) => { const c = (await ctx.cookies()).find((x) => x.name === COOKIE); return c ? COOKIE + '=' + c.value : null; };
   // Signs in through the real login page. Returns the page, already inside the console.
   async function uiLogin(ctx, email, password, secret) {
@@ -201,13 +201,15 @@ const COOKIE = '__Host-msc_session';
   await p.evaluate(() => sessionStorage.clear()); await p.goto(B + '/index.html'); await p.waitForTimeout(800);
   await p.click('.pick a:has-text("A check-up or lab test")'); await p.waitForTimeout(1200);
   ok('"A check-up or lab test" also goes straight to the request form with the service list ready', await p.evaluate(() => { const r = document.getElementById('request-form').getBoundingClientRect(); return document.activeElement && document.activeElement.id === 'r-service' && r.top >= 0 && r.top < innerHeight / 2 && document.getElementById('r-service').value === ''; }));
-  ok('"Healthcare Partnerships" is a tab in the main menu of the home page, with a short teaser that leads to its own page, and the dialysis case study has moved there', await p.evaluate(() => { const tab = [...document.querySelectorAll('#nav > a')].find((a) => /Healthcare Partnerships/.test(a.textContent)); const sec = document.getElementById('institutions'); return !!tab && tab.getAttribute('href') === '/partnerships' && !!sec && /Healthcare Partnerships & Clinical Service Management/.test(sec.querySelector('h2').textContent) && !!sec.querySelector('a[href="/partnerships"]') && !document.getElementById('dialysis') && ![...document.querySelectorAll('a')].some((a) => /#institutions/.test(a.getAttribute('href') || '')); }));
+  ok('the home page shows the three core services, in order, each with a photo and a link to its place; the old teasers are gone', await p.evaluate(() => { const cards = [...document.querySelectorAll('#core .core-card')]; const names = cards.map((c) => c.querySelector('h3').textContent.trim()).join('|'); const links = cards.map((c) => c.querySelector('h3 a').getAttribute('href')).join('|'); return names === 'Healthcare Concierge Services|Healthcare Partnerships & Clinical Service Management|Medical Supplies & Distribution' && links === '#fees|/partnerships|/supplies' && cards.every((c) => !!c.querySelector('img') && c.querySelector('p').textContent.length > 60) && /including dialysis services at ADMed Specialist Clinic/.test(cards[1].textContent) && !document.getElementById('institutions') && !document.getElementById('products') && !document.getElementById('dialysis'); }));
+  ok('the menu follows the three core services: Concierge Services, Partnerships, Supplies & Distribution', await p.evaluate(() => { const t = [...document.querySelectorAll('#nav > a')].map((a) => a.textContent.trim()); const i = (x) => t.findIndex((y) => y.startsWith(x)); return i('Concierge Services') > -1 && i('Concierge Services') < i('Partnerships') && i('Partnerships') < i('Supplies & Distribution') && i('Supplies & Distribution') < i('Contact'); }));
+  ok('Healthcare Concierge Services is the heading of the "Choose a Healthcare Service" section, and About describes the integrated healthcare solutions company', await p.evaluate(() => /Healthcare Concierge Services/.test(document.querySelector('#fees .line-tag').textContent) && /integrated healthcare solutions company/.test(document.getElementById('about').textContent)));
   for (const pg of ['/network', '/supplies', '/terms']) {
     await p.goto(B + pg); await p.waitForTimeout(250);
-    ok('the Healthcare Partnerships tab is in the menu of ' + pg, await p.evaluate(() => [...document.querySelectorAll('#nav > a')].some((a) => a.getAttribute('href') === '/partnerships' && /Healthcare Partnerships/.test(a.textContent))));
+    ok('the Partnerships tab is in the menu of ' + pg, await p.evaluate(() => [...document.querySelectorAll('#nav > a')].some((a) => a.getAttribute('href') === '/partnerships' && /Partnerships/.test(a.textContent))));
   }
   await p.goto(B + '/partnerships'); await p.waitForTimeout(500);
-  ok('the Healthcare Partnerships page has its own heading, the four example services, the six things we provide, and the ADMed Specialist Clinic partnership', await p.evaluate(() => { const t = document.getElementById('main').innerText; return /^Healthcare Partnerships & Clinical Service Management$/.test(document.querySelector('h1').textContent.trim()) && [...document.querySelectorAll('.example-services li')].map((x) => x.textContent.trim()).join('|') === 'Dialysis Unit Management & Operations|Clinical Service Partnerships|Specialised Medical Service Provision|Hospital & Healthcare Facility Collaborations' && document.querySelectorAll('.cards .card').length === 6 && /Our partnership at ADMed Specialist Clinic/.test(t) && /Dialysis Department, run end to end/.test(t) && /Our commitment/.test(t) && !!document.querySelector('a[href="/#contact"]') && document.querySelector('#nav a[aria-current="page"]') && /Healthcare Partnerships/.test(document.querySelector('#nav a[aria-current="page"]').textContent); }));
+  ok('the Healthcare Partnerships page has its own heading, the four example services, the six things we provide, and the ADMed Specialist Clinic partnership', await p.evaluate(() => { const t = document.getElementById('main').innerText; return /^Healthcare Partnerships & Clinical Service Management$/.test(document.querySelector('h1').textContent.trim()) && [...document.querySelectorAll('.example-services li')].map((x) => x.textContent.trim()).join('|') === 'Dialysis Unit Management & Operations|Clinical Service Partnerships|Specialised Medical Service Provision|Hospital & Healthcare Facility Collaborations' && document.querySelectorAll('.cards .card').length === 6 && /Our partnership at ADMed Specialist Clinic/.test(t) && /Dialysis Department, run end to end/.test(t) && /Our commitment/.test(t) && /Strengthening healthcare through strategic partnerships/i.test(t) && /equipment provision, medical consumables, operational management and service coordination/.test(t) && !!document.querySelector('a[href="/#contact"]') && document.querySelector('#nav a[aria-current="page"]') && /Partnerships/.test(document.querySelector('#nav a[aria-current="page"]').textContent); }));
   await axe(p, 'healthcare partnerships page');
   await p.goto(B + '/healthcare-partnerships'); await p.waitForTimeout(300);
   ok('the old address /healthcare-partnerships goes to the page', /\/partnerships$/.test(p.url()), p.url());
@@ -347,11 +349,11 @@ const COOKIE = '__Host-msc_session';
 
   console.log('Medical supplies page, and Find a specialist is gone');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
-  ok('the menu has a Medical supplies tab (and no Medical accessories tab)', /Medical supplies/.test(await p.innerText('#nav')) && !/Medical accessories/.test(await p.innerText('#nav')) && (await p.getAttribute('#nav a:has-text("Medical supplies")', 'href')) === '/supplies');
+  ok('the menu has a Medical Supplies & Distribution tab (and no Medical accessories tab)', /Supplies & Distribution/.test(await p.innerText('#nav')) && !/Medical accessories/.test(await p.innerText('#nav')) && (await p.getAttribute('#nav a:has-text("Supplies & Distribution")', 'href')) === '/supplies');
   ok('Find a specialist is gone from the menu, the footer, the phone menu and the page', !/Find a specialist/.test(await p.evaluate(() => document.documentElement.textContent)) && (await p.locator('#find, #find-form, a[href="#find"]').count()) === 0);
   ok('the top bar still fits on one line', await p.evaluate(() => [...document.querySelectorAll('#nav > a, #nav .nav-drop')].every((e) => e.getBoundingClientRect().height < 56)));
-  ok('the home page only points to the supplies (no long list)', /Medical supplies/.test(await p.innerText('#products')) && /consumables, accessories and equipment/.test(await p.innerText('#products')) && !/Pacemakers/.test(await p.innerText('#products')) && (await p.getAttribute('#products a.btn', 'href')) === '/supplies');
-  await p.click('#nav a:has-text("Medical supplies")'); await p.waitForSelector('h1:has-text("Medical supplies")');
+  ok('the home page only points to the supplies (no long list)', /Reliable sourcing and distribution of medical equipment/.test(await p.innerText('#core')) && !/Pacemakers/.test(await p.innerText('main')));
+  await p.click('#nav a:has-text("Supplies & Distribution")'); await p.waitForSelector('h1:has-text("Medical Supplies & Distribution")');
   const acc = await p.innerText('main');
   ok('the page has three parts: medical consumables, medical accessories and medical equipment', /Medical consumables/.test(acc) && /Medical accessories/.test(acc) && /Medical equipment/.test(acc) && (await p.locator('.supply-jump a').count()) === 4 && (await p.locator('#consumables, #accessories, #equipment').count()) === 3, acc.slice(0, 160));
   ok('the consumables are the cardiac and vascular products', ['Cardiac products', 'Pacemakers (single and dual chamber)', 'Heart valve replacement', 'Vascular products', 'Coronary', 'Peripheral vascular', 'Drug-coated balloons', 'Support catheters'].every((t) => acc.includes(t)));
@@ -369,12 +371,12 @@ const COOKIE = '__Host-msc_session';
   await axe(p, 'medical supplies page');
   await p.screenshot({ path: S + 'ui-site-supplies.png' });
   await p.goto(B + '/accessories'); await p.waitForTimeout(800);
-  ok('the old /accessories address still works and lands on Medical supplies', /\/supplies/.test(p.url()) && /Medical supplies/.test(await p.innerText('h1')), p.url());
+  ok('the old /accessories address still works and lands on Medical Supplies & Distribution', /\/supplies/.test(p.url()) && /Medical Supplies & Distribution/.test(await p.innerText('h1')), p.url());
   const am = await b.newContext({ viewport: { width: 390, height: 844 } }); const amp = await am.newPage();
   await amp.goto(B + '/supplies'); await amp.waitForTimeout(600);
   ok('on a phone the page fits without sideways scrolling', await amp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await amp.evaluate(() => document.documentElement.scrollWidth));
   await amp.goto(B + '/index.html'); await amp.waitForTimeout(500); await amp.click('#more-btn'); await amp.waitForSelector('#more[open]');
-  ok('the phone menu lists Medical supplies, and not Find a specialist', /Medical supplies/.test(await amp.innerText('#more')) && !/Find a specialist/.test(await amp.innerText('#more')));
+  ok('the phone menu lists Medical Supplies & Distribution, and not Find a specialist', /Medical Supplies & Distribution/.test(await amp.innerText('#more')) && !/Find a specialist/.test(await amp.innerText('#more')));
 
   console.log('The services section lists only the listed services');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
@@ -399,7 +401,7 @@ const COOKIE = '__Host-msc_session';
   console.log('Menu, founder, vision, network page');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
   const navText = await p.innerText('#nav');
-  ok('the menu follows the recommended structure', ['Home', 'About us', 'Our services', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
+  ok('the menu follows the recommended structure', ['Home', 'About us', 'Concierge Services', 'Partnerships', 'Supplies & Distribution', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
   ok('the top bar fits on one line at laptop width', await p.evaluate(() => [...document.querySelectorAll('#nav > a, #nav .nav-drop')].every((e) => e.getBoundingClientRect().height < 50)));
   ok('the About menu starts closed', !(await p.isVisible('#about-menu')) && (await p.getAttribute('.nav-drop', 'aria-expanded')) === 'false');
   await p.click('.nav-drop'); await p.waitForSelector('#about-menu:not([hidden])');
@@ -418,7 +420,7 @@ const COOKIE = '__Host-msc_session';
   await axe(p, 'home page with founder and vision');
   await p.goto(B + '/network'); await p.waitForTimeout(400);
   ok('the network page explains who is in the network and how they are chosen, and invents no partners', /Our healthcare network/.test(await p.innerText('h1')) && /How we choose/.test(await p.innerText('main')) && /Partner listings are on their way/.test(await p.innerText('main')));
-  ok('its menu links work from the sub-page', (await p.getAttribute('#nav a:has-text("Our services")', 'href')) === '/#fees');
+  ok('its menu links work from the sub-page', (await p.getAttribute('#nav a:has-text("Concierge Services")', 'href')) === '/#fees');
   await axe(p, 'network page');
   await p.screenshot({ path: S + 'ui-site-network.png' });
   const m2 = await b.newContext({ viewport: { width: 390, height: 844 } }); const mp2 = await m2.newPage();

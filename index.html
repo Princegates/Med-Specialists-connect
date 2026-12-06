@@ -32,7 +32,7 @@
   <link rel="preload" href="assets/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/photos/hero-nurse-patient.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="package-details.css?v=9">
-  <link rel="stylesheet" href="site.css?v=28">
+  <link rel="stylesheet" href="site.css?v=30">
   <script src="/assets/boot.js"></script>
 </head>
 <body class="site home">
@@ -76,9 +76,9 @@
               <li><a href="/network">Our healthcare network</a></li>
             </ul>
           </div>
-          <a href="#fees">Our services</a>
-          <a href="/supplies">Medical supplies</a>
-          <a href="/partnerships">Healthcare Partnerships</a>
+          <a href="#fees">Concierge Services</a>
+          <a href="/partnerships">Partnerships</a>
+          <a href="/supplies">Supplies &amp; Distribution</a>
           <a href="#contact">Contact us</a>
           <a class="btn btn-small" href="#request"><span class="long">Request healthcare assistance</span><span class="short">Request care</span></a>
         </nav>
@@ -135,6 +135,34 @@
     </section>
 
     <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>Specialist appointments</span><span>Home doctor and nurse visits</span><span>Scans and laboratory tests</span><span>Ambulance coordination</span><span>Insurance assistance</span><span>Second medical opinions</span><span>Specialized unit management</span><span>Dialysis services</span><span>Specialist appointments</span><span>Home doctor and nurse visits</span><span>Scans and laboratory tests</span><span>Ambulance coordination</span><span>Insurance assistance</span><span>Second medical opinions</span><span>Specialized unit management</span><span>Dialysis services</span></div></div>
+
+    <!-- OUR THREE CORE SERVICES -->
+    <section class="section core" id="core" aria-labelledby="core-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="line-tag">What we do</p>
+          <h2 id="core-title">Our core services</h2>
+          <p class="sub">An integrated healthcare solutions company: three ways we make quality healthcare easier to reach.</p>
+        </div>
+        <ul class="core-grid">
+          <li class="core-card">
+            <figure><img src="assets/photos/card-concierge.webp" alt="A smiling African woman in magenta scrubs wearing a headset at a computer, with clinic staff behind her" width="1024" height="768" loading="lazy"></figure>
+            <h3><a href="#fees">Healthcare Concierge Services</a></h3>
+            <p>Facilitating access to medical consultations, specialist services, diagnostic investigations and coordinated healthcare arrangements.</p>
+          </li>
+          <li class="core-card">
+            <figure><img src="assets/photos/dialysis-unit.webp" alt="An African nurse in blue scrubs and gloves smiling as she adjusts a dialysis machine beside an African man resting in a reclining chair" width="1024" height="768" loading="lazy"></figure>
+            <h3><a href="/partnerships">Healthcare Partnerships &amp; Clinical Service Management</a></h3>
+            <p>Collaborating with healthcare institutions to establish, equip and manage specialised clinical service units, including dialysis services at ADMed Specialist Clinic.</p>
+          </li>
+          <li class="core-card">
+            <figure><img src="assets/photos/supplies.webp" alt="Medical supplies on a blue sterile drape: a knee joint model with a metal implant, a stethoscope and sealed supply boxes" width="1024" height="768" loading="lazy"></figure>
+            <h3><a href="/supplies">Medical Supplies &amp; Distribution</a></h3>
+            <p>Reliable sourcing and distribution of medical equipment, hospital consumables, diagnostic products and essential healthcare supplies.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
 
     <!-- REQUEST PORTAL -->
     <section class="section portal" id="request" aria-labelledby="request-title">
@@ -291,6 +319,7 @@
     <section class="section" id="fees" aria-labelledby="fees-title">
       <div class="wrap">
         <div class="section-head">
+          <p class="line-tag">Healthcare Concierge Services</p>
           <h2 id="fees-title">Choose a Healthcare Service</h2>
           <p class="sub">Select the healthcare service you require and submit a request. Our team will review your request and provide the applicable charges for your consideration before any payment is made.</p>
         </div>
@@ -348,43 +377,6 @@
       </div>
     </section>
 
-    <!-- INSTITUTIONS -->
-    <section class="section board-section for-hospitals" id="institutions" aria-labelledby="partnerships-title">
-      <div class="wrap">
-        <div class="split split-rev split-head">
-          <div class="section-head">
-            <p class="line-tag">For hospitals, clinics and healthcare institutions</p>
-            <h2 id="partnerships-title">Healthcare Partnerships &amp; Clinical Service Management</h2>
-            <p class="sub">We collaborate with hospitals, clinics and other healthcare institutions to establish and manage specialised clinical service units, extending access to quality healthcare through strategic partnerships and professional service delivery.</p>
-            <div class="example-services">
-              <h3>Example services</h3>
-              <ul>
-                <li>Dialysis Unit Management &amp; Operations</li>
-                <li>Clinical Service Partnerships</li>
-                <li>Specialised Medical Service Provision</li>
-                <li>Hospital &amp; Healthcare Facility Collaborations</li>
-              </ul>
-            </div>
-          </div>
-          <figure class="photo photo-43">
-            <img src="assets/photos/supplies.webp" alt="Medical supplies on a blue sterile drape: a knee joint model with a metal implant, a stethoscope and sealed supply boxes" width="1024" height="768" loading="lazy">
-          </figure>
-        </div>
-        <div class="cta-row cta-center"><a class="btn" href="/partnerships">Healthcare Partnerships</a><a class="btn btn-ghost" href="#contact">Discuss a healthcare partnership</a></div>
-      </div>
-    </section>
-
-    <!-- MEDICAL SUPPLIES -->
-    <section class="section for-hospitals" id="products" aria-labelledby="products-title">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="line-tag">For hospitals and clinics</p>
-          <h2 id="products-title">Medical supplies: consumables, accessories and equipment.</h2>
-          <p class="sub">Medical consumables, accessories and equipment for hospitals, clinics and specialized units. See the full range, or tell us what your unit needs and we will quote.</p>
-        </div>
-        <div class="cta-row"><a class="btn" href="/supplies">See medical supplies</a><a class="btn btn-ghost" href="/supplies#quote">Request a quotation</a></div>
-      </div>
-    </section>
 
     <!-- ABOUT -->
     <section class="section for-everyone" id="about">
@@ -394,8 +386,9 @@
             <h2>Bridging medical expertise and efficient service.</h2>
           </div>
           <div class="prose">
-            <p>MEDs Specialist Connect is a healthcare operations and medical services management company that partners with specialist clinics and healthcare facilities to establish, manage, and operate specialized medical units.</p>
-            <p>We provide end-to-end operational support, including the deployment and management of medical equipment, administrative services, insurance coordination, logistics, and day-to-day clinical unit operations.</p>
+            <p>MEDs Specialists Connect is an integrated healthcare solutions company committed to improving access to quality healthcare through medical supplies and distribution, healthcare concierge services, and strategic clinical partnerships.</p>
+            <p>We work with healthcare institutions, medical professionals, suppliers and patients to deliver reliable medical resources, facilitate access to specialised healthcare services, and support the establishment and management of specialised clinical service units.</p>
+            <p>Our approach combines healthcare expertise, operational support and strategic collaboration to create sustainable solutions that strengthen healthcare delivery.</p>
           </div>
         </div>
         <figure class="photo photo-wide">
@@ -555,16 +548,11 @@
       <nav class="foot-col" aria-label="Footer">
         <h2>Explore</h2>
         <ul>
-          <li><a href="#about">Our company</a></li>
-          <li><a href="#founder">Founder&rsquo;s message</a></li>
-          <li><a href="#vision">Our vision and mission</a></li>
-          <li><a href="/network">Our healthcare network</a></li>
-          <li><a href="#fees">Our services</a></li>
-          <li><a href="/supplies">Medical supplies</a></li>
-          <li><a href="#request">Request healthcare assistance</a></li>
+          <li><a href="#request">Request care</a></li>
+          <li><a href="#fees">Healthcare Concierge</a></li>
           <li><a href="/partnerships">Healthcare Partnerships</a></li>
+          <li><a href="/supplies">Medical Supplies &amp; Distribution</a></li>
           <li><a href="#faq">Questions</a></li>
-          <li><a href="#contact">Contact us</a></li>
         </ul>
       </nav>
       <div class="foot-col">
@@ -625,7 +613,8 @@
   <dialog class="sheet" id="more" aria-labelledby="more-title">
     <h2 id="more-title">More</h2>
     <ul class="sheet-links">
-      <li><a href="/supplies">Medical supplies</a></li>
+      <li><a href="/partnerships">Healthcare Partnerships</a></li>
+      <li><a href="/supplies">Medical Supplies &amp; Distribution</a></li>
       <li><a href="#about">Our company</a></li>
       <li><a href="#founder">Founder&rsquo;s message</a></li>
       <li><a href="#vision">Our vision and mission</a></li>
