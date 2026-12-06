@@ -784,3 +784,32 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 @media (max-width: 900px) and (min-width: 761px) { .nav > a[href$="#top"], .nav > a[href$="#contact"] { display: none; } }
 
 .nav .btn-small { white-space: nowrap; }
+
+/* A smaller top bar: one-line brand, shorter bar */
+.bar { min-height: 68px; }
+.brand-name { white-space: nowrap; font-size: 1.02rem; }
+.brand-tag { white-space: nowrap; font-size: .76rem; }
+.brand img { width: 38px; height: 38px; }
+@media (min-width: 761px) { .home .site-header.scrolled .bar { min-height: 60px; } }
+
+/* Sub-page headings (Medical Supplies & Distribution, Healthcare Partnerships, Our network): a sensible size, with room above and below */
+.net-hero { padding: 44px 0 30px; }
+.net-hero h1 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.1; letter-spacing: -.03em; max-width: 22em; }
+.net-hero .lead { margin: 14px 0 0; font-size: 1.1rem; line-height: 1.55; max-width: 38em; }
+.net-hero .supply-jump { margin-top: 22px; }
+@media (max-width: 760px) { .net-hero { padding: 28px 0 22px; } .net-hero h1 { font-size: clamp(1.7rem, 7.4vw, 2.2rem); } .net-hero .lead { font-size: 1.02rem; } }
+
+/* With the longer tab names, the logo alone stands in for the brand name below laptop width, and the menu tightens on tablets */
+@media (max-width: 1180px) and (min-width: 761px) { .brand-text { display: none; } }
+@media (max-width: 860px) and (min-width: 761px) { .nav { gap: 8px; } .nav > a:not(.btn), .nav-drop { font-size: .8rem; } .bar { gap: 4px; } }
+@media (max-width: 1180px) and (min-width: 761px) { .nav > a[href$="#top"] { display: none; } }
+
+/* The Our healthcare network page heading matches the other sub-pages */
+.page-head h1 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.1; letter-spacing: -.03em; max-width: 22em; }
+.page-head .lead { margin: 14px 0 0; font-size: 1.1rem; line-height: 1.55; max-width: 38em; }
+@media (max-width: 760px) { .page-head h1 { font-size: clamp(1.7rem, 7.4vw, 2.2rem); } }
+
+/* The brand name may wrap to two short lines so it never runs into the menu; the tagline shows only where there is plenty of room */
+.brand-name { white-space: normal; max-width: 9.5em; font-size: .98rem; }
+.brand-tag { display: none; }
+@media (min-width: 1560px) { .brand-tag { display: block; } .brand-name { max-width: none; white-space: nowrap; } }

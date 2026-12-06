@@ -208,7 +208,7 @@ const COOKIE = '__Host-msc_session';
   await p.goto(B + '/index.html'); await p.waitForTimeout(800);
   await p.click('#core .core-card:first-child h3 a'); await p.waitForTimeout(1300);
   ok('and so does the Healthcare Concierge Services card', await p.evaluate(() => { const r = document.getElementById('request-form').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }));
-  ok('the menu follows the three core services: Concierge Services, Partnerships, Supplies & Distribution', await p.evaluate(() => { const t = [...document.querySelectorAll('#nav > a')].map((a) => a.textContent.trim()); const i = (x) => t.findIndex((y) => y.startsWith(x)); return i('Concierge Services') > -1 && i('Concierge Services') < i('Partnerships') && i('Partnerships') < i('Supplies & Distribution') && i('Supplies & Distribution') < i('Contact'); }));
+  ok('the menu follows the three core services: Concierge Services, Healthcare Partnerships, Supplies & Distribution', await p.evaluate(() => { const t = [...document.querySelectorAll('#nav > a')].map((a) => a.textContent.trim()); const i = (x) => t.findIndex((y) => y.startsWith(x)); return i('Concierge Services') > -1 && i('Concierge Services') < i('Healthcare Partnerships') && i('Healthcare Partnerships') < i('Supplies & Distribution') && i('Supplies & Distribution') < i('Contact'); }));
   ok('Healthcare Concierge Services is the heading of the "Choose a Healthcare Service" section, and About describes the integrated healthcare solutions company', await p.evaluate(() => /Healthcare Concierge Services/.test(document.querySelector('#fees .line-tag').textContent) && /integrated healthcare solutions company/.test(document.getElementById('about').textContent)));
   for (const pg of ['/network', '/supplies', '/terms']) {
     await p.goto(B + pg); await p.waitForTimeout(250);
@@ -216,6 +216,13 @@ const COOKIE = '__Host-msc_session';
   }
   await p.goto(B + '/partnerships'); await p.waitForTimeout(500);
   ok('the Healthcare Partnerships page has its own heading, the four example services, the six things we provide, and the ADMed Specialist Clinic partnership', await p.evaluate(() => { const t = document.getElementById('main').innerText; return /^Healthcare Partnerships & Clinical Service Management$/.test(document.querySelector('h1').textContent.trim()) && [...document.querySelectorAll('.example-services li')].map((x) => x.textContent.trim()).join('|') === 'Dialysis Unit Management & Operations|Clinical Service Partnerships|Specialised Medical Service Provision|Hospital & Healthcare Facility Collaborations' && document.querySelectorAll('.cards .card').length === 6 && /Our partnership at ADMed Specialist Clinic/.test(t) && /Dialysis Department, run end to end/.test(t) && /Our commitment/.test(t) && /Strengthening healthcare through strategic partnerships/i.test(t) && /equipment provision, medical consumables, operational management and service coordination/.test(t) && !!document.querySelector('a[href="/#contact"]') && document.querySelector('#nav a[aria-current="page"]') && /Partnerships/.test(document.querySelector('#nav a[aria-current="page"]').textContent); }));
+  ok('the partnerships page no longer has the "For hospitals, clinics and healthcare institutions" label above its heading', !/For hospitals, clinics and healthcare institutions/.test(await p.innerText('.net-hero')));
+  for (const pg of ['/partnerships', '/supplies', '/network']) {
+    await p.goto(B + pg); await p.waitForTimeout(350);
+    const m = await p.evaluate(() => { const h = document.querySelector('.net-hero h1, .page-head h1'), l = document.querySelector('.net-hero .lead, .page-head .lead'), hr = h.getBoundingClientRect(), hd = document.querySelector('.site-header').getBoundingClientRect(); return { size: parseFloat(getComputedStyle(h).fontSize), top: Math.round(hr.top - hd.bottom), gap: l ? Math.round(l.getBoundingClientRect().top - hr.bottom) : 0, bar: Math.round(document.querySelector('.site-header .bar').getBoundingClientRect().height), clear: (() => { const b = document.querySelector('.brand').getBoundingClientRect(), n = document.querySelector('#nav').getBoundingClientRect(); return b.right <= n.left; })(), tabs: document.querySelector('#nav').innerText.includes('Healthcare Partnerships') }; });
+    ok('the heading on ' + pg + ' is a reasonable size (48px or less), sits clear of the top bar, has room before its first line, the brand name does not run into the menu, and the top bar is compact', m.size <= 48 && m.top >= 24 && m.gap >= 8 && m.bar <= 70 && m.tabs && m.clear, m);
+  }
+  await p.goto(B + '/partnerships'); await p.waitForTimeout(400);
   await axe(p, 'healthcare partnerships page');
   await p.goto(B + '/healthcare-partnerships'); await p.waitForTimeout(300);
   ok('the old address /healthcare-partnerships goes to the page', /\/partnerships$/.test(p.url()), p.url());
@@ -407,7 +414,7 @@ const COOKIE = '__Host-msc_session';
   console.log('Menu, founder, vision, network page');
   await p.goto(B + '/index.html'); await p.waitForTimeout(600);
   const navText = await p.innerText('#nav');
-  ok('the menu follows the recommended structure', ['Home', 'About us', 'Concierge Services', 'Partnerships', 'Supplies & Distribution', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
+  ok('the menu follows the recommended structure', ['Home', 'About us', 'Concierge Services', 'Healthcare Partnerships', 'Supplies & Distribution', 'Contact us'].every((t) => navText.includes(t)) && /Request (healthcare assistance|care)/.test(navText), navText);
   ok('the top bar fits on one line at laptop width', await p.evaluate(() => [...document.querySelectorAll('#nav > a, #nav .nav-drop')].every((e) => e.getBoundingClientRect().height < 50)));
   ok('the About menu starts closed', !(await p.isVisible('#about-menu')) && (await p.getAttribute('.nav-drop', 'aria-expanded')) === 'false');
   await p.click('.nav-drop'); await p.waitForSelector('#about-menu:not([hidden])');
