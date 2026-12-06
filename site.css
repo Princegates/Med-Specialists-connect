@@ -758,3 +758,9 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 .home-about-body p, .home-about-body li { color: var(--ink); }
 .home-about-body ul { margin: 0 0 14px; padding-left: 22px; }
 .svc-info .home-about { margin: 8px 0 0; }
+
+/* Healthcare Partnerships: example services */
+.example-services { margin: 22px 0 0; }
+.example-services h3 { margin: 0 0 10px; font-size: 1rem; letter-spacing: .02em; }
+.example-services ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.example-services li { padding: 9px 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); font-weight: 700; font-size: .95rem; }
