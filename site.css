@@ -839,3 +839,8 @@ html[data-motion="reduced"] .ticker span:nth-child(n+9) { display: none; }
 /* Portrait tablets have no room beside the full menu, so the logo stands alone there (the name is in the page and the footer) */
 @media (max-width: 900px) and (min-width: 761px) { .brand-text { display: none; } }
 @media (max-width: 860px) and (min-width: 761px) { .nav { gap: 8px; } .nav > a:not(.btn), .nav-drop { font-size: .8rem; } .bar { gap: 4px; } }
+
+/* Our core services: less empty space above, and "Explore Our Services" lands with the heading near the top and all three cards in view */
+#core { padding: 36px 0 72px; scroll-margin-top: -24px; }
+#core .section-head { margin-bottom: 28px; }
+@media (max-width: 760px) { #core { padding: 28px 0 48px; scroll-margin-top: -16px; } }
